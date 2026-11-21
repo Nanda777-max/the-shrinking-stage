@@ -15,16 +15,21 @@
     const svg = d3.select("#t4"), W = 780, H = 540, L = 64, R = 24;
     svg.attr("viewBox", `0 0 ${W} ${H}`);
     const parse = d3.utcParse("%Y-%m-%d"), mon = d3.utcFormat("%b %Y"), short = d3.utcFormat("%b %y");
+    // One object per licence interval: parsed dates (s, e) and opened/closed counts
+    // converted to yearly rates (newY, goneY) so the 15-month last interval compares fairly
     const iv = I.map((d, i) => ({...d, i, s: parse(d.start), e: parse(d.end), newY: d.new * 12 / d.months, goneY: d.gone * 12 / d.months}));
-    let view = "time", hideRebound = false;
-    const signed = v => (v > 0 ? "+" : "") + SS.fmt(v);
+    let view = "time", hideRebound = false;               // current view, and whether the Jan–Jul 2022 outlier is hidden
+    const signed = v => (v > 0 ? "+" : "") + SS.fmt(v);   // "+123" / "-45"
     const grid = g => g.selectAll(".tick line").attr("stroke", "var(--rule)");
 
+    // "Over time" view: diverging bars (opened up, closed down) above the spending line,
+    // both on one shared time axis so an interval lines up vertically across panels
     function drawTime(){
       svg.selectAll("*").remove();
       const x = d3.scaleUtc([parse("2022-01-01"), parse("2026-04-01")], [L, W - R]);
 
       // Panel A: licences opened and closed (per year)
+      // Signed scale: positive = opened, negative = closed; axis labels show absolute values
       const yA = d3.scaleLinear([-4400, 3900], [280, 34]);
       svg.append("text").attr("x", L).attr("y", 16).attr("font-size", 13).attr("font-weight", 600).style("fill", "var(--ink)").text("Licences opened and closed, per year");
       const key = svg.append("g").attr("transform", `translate(${W - R},16)`).attr("text-anchor", "end").attr("font-size", 11.5);
@@ -35,6 +40,7 @@
       svg.append("g").attr("class", "axis").attr("transform", `translate(${L},0)`)
         .call(d3.axisLeft(yA).ticks(5).tickFormat(d => SS.fmt(Math.abs(d))).tickSize(-(W - L - R))).call(grid).select(".domain").remove();
       svg.append("line").attr("x1", L).attr("x2", W - R).attr("y1", yA(0)).attr("y2", yA(0)).attr("stroke", "var(--muted)");
+      // Bar width follows the interval's real length on the time axis (minus a 6px gap)
       const bw = d => Math.max(4, x(d.e) - x(d.s) - 6);
       svg.selectAll(".in").data(iv).join("rect").attr("class", "bar").attr("x", d => x(d.s) + 3).attr("width", bw)
         .attr("y", d => yA(d.newY)).attr("height", d => yA(0) - yA(d.newY)).attr("fill", "var(--area-cbd)");
@@ -72,6 +78,8 @@
         .on("mouseleave", ev => { d3.select(ev.currentTarget).attr("opacity", 0); svg.selectAll(".bar").attr("opacity", 1); SS.hideTip(); });
     }
 
+    // "See them together" view: one dot per interval, spending growth (x) vs licence
+    // turnover (y). Hiding the rebound interval (i = 0) rescales x to the other six.
     function drawRel(){
       svg.selectAll("*").remove();
       const data = hideRebound ? iv.filter(d => d.i !== 0) : iv;
@@ -92,12 +100,14 @@
         const r = iv[0];
         svg.append("text").attr("x", x(r.spend_growth) - 10).attr("y", y(r.turnover) - 16).attr("text-anchor", "end").attr("font-size", 12).style("fill", "var(--warn)").text("Post-lockdown reopening rebound");
       }
+      // The toggle is a real HTML button (inside foreignObject) so it is keyboard-focusable
       const fo = svg.append("foreignObject").attr("x", L + 10).attr("y", 34).attr("width", 300).attr("height", 40);
       fo.append("xhtml:button").attr("class", "btn").attr("type", "button").style("padding", "6px 10px").style("font-size", "12px")
         .text(hideRebound ? "Show the early-2022 rebound" : "Hide the early-2022 rebound")
         .on("click", () => { hideRebound = !hideRebound; drawRel(); });
     }
 
+    // Title and subtitle for each view, swapped when the view toggle changes
     const titles = {
       time: ["Victorian liquor licences in and out, and hospitality spending", "All Victorian liquor licences, Jan 2022 – Apr 2026. Hover an interval to light it up in both charts."],
       rel:  ["Do they move together? One dot per interval", "Both measures are put on a yearly basis so intervals of different lengths compare fairly."]

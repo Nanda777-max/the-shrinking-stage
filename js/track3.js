@@ -14,10 +14,12 @@
     svg.attr("viewBox", `0 0 ${W} ${H}`);
     let mode = "size", active = null;
     const jit = d3.randomLcg(11), jv = new Map(V.map(d => [d.id, jit()]));   // fixed seed: dots don't jump between views
+    // paint(): legend highlight. dots(): shared look and tooltip for both views.
     const paint = () => svg.selectAll(".v").attr("opacity", d => !active || d.group === active ? .95 : .12);
     const dots = sel => sel.attr("fill", d => COL[d.group]).attr("stroke", "var(--stage)").attr("stroke-width", 1.2)
       .on("mousemove", (ev, d) => SS.showTip(ev, d.name, SS.venueRows(d))).on("mouseleave", SS.hideTip);
 
+    // Size view: scatter of room size (log x) against years on record (y)
     function size(){
       svg.selectAll("*").remove();
       const x = d3.scaleLog([40, 1200], [L, W - R]), y = d3.scaleLinear([0, 25], [H - B, T]);   // y extends past the max (23)
@@ -27,15 +29,21 @@
         .call(d3.axisLeft(y).tickValues([0, 5, 10, 15, 20, 25]).tickSize(-(W - L - R))).call(g => g.selectAll(".tick line").attr("stroke", "var(--rule)")).select(".domain").remove();
       svg.append("text").attr("x", (L + W - R) / 2).attr("y", H - 6).attr("text-anchor", "middle").attr("font-size", 12.5).text("Room size: people the venue is licensed to hold (log scale)");
       svg.append("text").attr("transform", `translate(${L - 44},${(H - B + T) / 2}) rotate(-90)`).attr("text-anchor", "middle").attr("font-size", 12.5).text("Years recorded in the census");
+      // Ordinary least squares on log10(capacity): b = slope, a = intercept.
+      // Shown as a dashed reference line; its near-zero slope is the visual message.
       const lx = V.map(d => Math.log10(d.capacity)), ly = V.map(d => d.n_years), mx = d3.mean(lx), my = d3.mean(ly);
       const b = d3.sum(lx.map((v, i) => (v - mx) * (ly[i] - my))) / d3.sum(lx.map(v => (v - mx) ** 2)), a = my - b * mx;
       svg.append("line").attr("x1", x(50)).attr("x2", x(1000)).attr("y1", y(a + b * Math.log10(50))).attr("y2", y(a + b * 3))
         .attr("stroke", "var(--ink)").attr("stroke-width", 2).attr("stroke-dasharray", "7 5");
       svg.append("text").attr("x", x(1000)).attr("y", y(25) + 14).attr("text-anchor", "end").attr("font-size", 12.5).style("fill", "var(--ink)").text("Dashed line almost flat: no clear link");
+      // Venues often share both a room size and a year count; dodge() separates
+      // them (radius 5 + 0.8 gap) while keeping each dot close to its true point.
+      const pos = SS.dodge(V.map(d => ({id: d.id, x: x(d.capacity), y: y(d.n_years)})), 5.8, {sx: .5, sy: .5, ticks: 200});
       svg.selectAll(".v").data(V, d => d.id).join("circle").attr("class", "v")
-        .attr("cx", d => x(d.capacity)).attr("cy", d => y(d.n_years) + (jv.get(d.id) - .5) * 4).attr("r", 5).call(dots);
+        .attr("cx", d => pos.get(d.id)[0]).attr("cy", d => pos.get(d.id)[1]).attr("r", 5).call(dots);
       paint();
     }
+    // Type view: one row per venue type, years on record along x, median tick per row
     function type(){
       svg.selectAll("*").remove();
       const x = d3.scaleLinear([0, 25], [L, W - R]), y = d3.scaleBand(TYPES, [T, H - B]).padding(.18);
@@ -49,12 +57,14 @@
         svg.append("line").attr("x1", x(m)).attr("x2", x(m)).attr("y1", y(t) + 2).attr("y2", y(t) + y.bandwidth() - 2).attr("stroke", "var(--ink)").attr("stroke-width", 2.5);
         svg.append("text").attr("x", x(m) + 6).attr("y", y(t) + 11).attr("font-size", 11.5).style("fill", "var(--ink)").text(`typical: ${m} yrs`);
       });
+      // Fixed-seed vertical jitter inside each row so dots with the same year stay distinguishable
       svg.selectAll(".v").data(V, d => d.id).join("circle").attr("class", "v")
         .attr("cx", d => x(d.n_years)).attr("cy", d => y(d.type) + y.bandwidth() / 2 + (jv.get(d.id) - .5) * y.bandwidth() * .62).attr("r", 4.6).call(dots);
       paint();
     }
 
-    // Copy that changes with the view
+    // Copy that changes with the view: t = chart title, s = subtitle,
+    // l = "what to look for" line, r = "How to read this" guide text
     const copy = {
       size: {t: "Room size against years on record: one dot per venue", s: "Patron capacity on a log scale, so small and large rooms both get space",
              l: "The dashed trend line: it runs almost flat across the whole range of room sizes.",

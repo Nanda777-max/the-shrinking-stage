@@ -9,10 +9,12 @@
   let rollG = null, active = null;
 
   function init(){
+    // Layout (SVG units): rowH = height of one venue row, gap = space between the
+    // CBD and Elsewhere groups, eqH = height of the equaliser panel on top
     const svg = d3.select("#roll"), W = 780, rowH = 4.2, gap = 34, eqH = 92, left = 118, right = 22, top = 8;
     const cbd = V.filter(d => d.cbd), oth = V.filter(d => !d.cbd);
-    const rollTop = top + eqH + 30;
-    const H = rollTop + V.length * rowH + gap + 34;
+    const rollTop = top + eqH + 30;                       // where the piano roll starts
+    const H = rollTop + V.length * rowH + gap + 34;       // total height grows with the number of venues
     svg.attr("viewBox", `0 0 ${W} ${H}`);
     const x = d3.scaleBand(YEARS, [left, W - right]).paddingInner(.12);
     const ticks = [2002, 2006, 2010, 2014, 2017, 2020, 2024];
@@ -25,8 +27,10 @@
       .attr("y", d => ey(d.cbd)).attr("height", d => ey(0) - ey(d.cbd)).attr("fill", "var(--area-cbd)");
     eq.selectAll(".o").data(counts).join("rect").attr("x", d => x(d.y)).attr("width", x.bandwidth())
       .attr("y", d => ey(d.cbd + d.oth)).attr("height", d => ey(0) - ey(d.oth)).attr("fill", "var(--area-else)");
+    // Invisible full-height rectangles make each year easy to hover, even where bars are short
     eq.selectAll(".hit").data(counts).join("rect").attr("x", d => x(d.y)).attr("width", x.bandwidth()).attr("y", top).attr("height", eqH).attr("fill", "transparent")
       .on("mousemove", (ev, d) => SS.showTip(ev, `${d.y} census`, [["CBD", d.cbd], ["Elsewhere", d.oth], ["Total", d.cbd + d.oth]])).on("mouseleave", SS.hideTip);
+    // Direct labels on the peak year and the latest year, so the decline reads without hovering
     const total = d => d.cbd + d.oth, peak = counts.reduce((a, b) => total(b) > total(a) ? b : a), last = counts[counts.length - 1];
     eq.append("text").attr("x", x(peak.y) + x.bandwidth() / 2).attr("y", ey(total(peak)) - 6).attr("text-anchor", "middle").attr("font-size", 12).style("fill", "var(--ink)").text(`${total(peak)} peak`);
     eq.append("text").attr("x", x(last.y) + x.bandwidth() / 2).attr("y", ey(total(last)) - 6).attr("text-anchor", "middle").attr("font-size", 12).style("fill", "var(--ink)").text(total(last));
@@ -42,8 +46,11 @@
 
     /* ---------- Rows ---------- */
     rollG = svg.append("g");
+    // Sort order inside each group: "first" = by first census year (ties: longest
+    // record first); otherwise by years on record (ties: earliest first)
     let order = "first";
     const sorter = (a, b) => order === "first" ? (a.first - b.first || b.n_years - a.n_years) : (b.n_years - a.n_years || a.first - b.first);
+    // Place every row; on re-sort, existing rows slide to their new y (keyed by venue id)
     function layout(){
       const rows = [...[...cbd].sort(sorter), ...[...oth].sort(sorter)];
       const yOf = new Map(rows.map((d, i) => [d.id, rollTop + i * rowH + (d.cbd ? 0 : gap)]));
@@ -52,7 +59,9 @@
         g.append("rect").attr("x", left).attr("width", W - right - left + 14).attr("height", rowH).attr("fill", "transparent");
         g.selectAll(".cell").data(d => d.years.map(y => ({y, d}))).join("rect").attr("class", "cell")
           .attr("x", c => x(c.y)).attr("width", x.bandwidth()).attr("height", rowH - 1).attr("fill", c => COL[c.d.group]);
+        // ▸ marker at the row end for venues still recorded in 2024
         g.filter(d => d.still).append("path").attr("d", `M${W - right + 4},0 l5,${(rowH - 1) / 2} l-5,${(rowH - 1) / 2}z`).attr("fill", "var(--ink)").attr("opacity", .8);
+        // Hovering a row dims all the others so one venue's history stands out
         g.on("mousemove", (ev, d) => { rollG.selectAll(".row").attr("opacity", o => o === d ? 1 : .3); SS.showTip(ev, d.name, SS.venueRows(d)); })
          .on("mouseleave", () => { SS.hideTip(); paint(); });
         return g;
@@ -83,6 +92,7 @@
     });
   }
 
+  // Apply the legend highlight: rows outside the chosen persistence group fade
   function paint(){ rollG.selectAll(".row").attr("opacity", d => !active || d.group === active ? 1 : .15); }
 
   // Narrative emphasis on entry: CBD rows light up first, then the other areas

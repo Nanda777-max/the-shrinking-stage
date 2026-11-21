@@ -8,18 +8,33 @@
    Map: style B (areas shaded by venue count, glowing lights), opens zoomed in on
    the venues, zooms with d3.zoom, and picks the nearest venue with d3.Delaunay so
    overlapping CBD dots can still be selected.
+
+   Overplotting (revised after marker feedback): many venues share a location, a
+   room size or a year count, so dots used to sit on top of each other. Every
+   dot chart now runs a small collision layout (SS.dodge() in common.js) so each venue
+   stays visible:
+     - map: dots are re-arranged each time a zoom ends; the further you zoom in,
+       the closer each dot sits to its true position
+     - size scatter: dots are nudged just far enough apart to stop overlapping
+     - CBD / Elsewhere strip: a beeswarm, so each category is one aligned row
    ============================================================================= */
 (function(){
   "use strict";
-  const {V, I, COL, TYPES, DATA, areaPath, isCBD, shortArea} = SS;
+  const {V, I, COL, TYPES, DATA, areaPath, isCBD, shortArea, dodge} = SS;   // dodge(): collision layout, see common.js
 
   function init(){
+    // The single source of truth for every linked view. Controls only change
+    // `state` and call update(); they never touch the charts directly.
     const state = {type: "All", loc: "all", group: null, pin: null, view: "size"};
+    // pass(d): does venue d survive the current type + location filters?
     const pass = d => (state.type === "All" || d.type === state.type) && (state.loc === "all" || (state.loc === "cbd") === d.cbd);
+    // "Typical venue" = median years on record (null when nothing is left to summarise)
     const typical = a => a.length ? d3.median(a, d => d.n_years) : null;
     const yrs = SS.yrs;
+    // Shared transition for map zooms; instant when the reader prefers reduced motion
     const ease = sel => sel.transition().duration(SS.reduceMotion ? 0 : 650);
 
+    // Fill the venue-type dropdown and the "Find a venue" autocomplete list
     d3.select("#fType").selectAll("option").data(["All", ...TYPES]).join("option").attr("value", d => d).text(d => d === "All" ? "All types" : d);
     d3.select("#venueNames").selectAll("option").data(V.map(d => d.name).sort()).join("option").attr("value", d => d);
 
@@ -28,12 +43,15 @@
     mapSvg.attr("viewBox", `0 0 ${mw} ${mh}`);
     // Opens zoomed in on the venues themselves; the outer areas are cropped
     const proj = d3.geoMercator().fitExtent([[24, 18], [mw - 24, mh - 18]], {type: "MultiPoint", coordinates: V.map(d => [d.lon, d.lat])});
-    const P = new Map(V.map(d => [d.id, proj([d.lon, d.lat])]));
+    const P = new Map(V.map(d => [d.id, proj([d.lon, d.lat])]));   // true (projected) position of each venue
+    // Layers, back to front: area shapes, blurred halos, venue dots, area labels.
+    // Everything sits inside viewG so one zoom transform moves it all together.
     const defs = mapSvg.append("defs");
     defs.append("filter").attr("id", "eGlow").attr("x", "-300%").attr("y", "-300%").attr("width", "700%").attr("height", "700%")
       .append("feGaussianBlur").attr("stdDeviation", 5);
     const viewG = mapSvg.append("g");
     const shade = d3.scaleSqrt([0, 70], [0.03, 0.3]);
+    // Projected outlines, kept for hit-testing which area the pointer is over (areaAt below)
     const areaRings = DATA.areas.features.map(f => ({f, rings: f.geometry.coordinates.flatMap(poly => poly.map(r => r.map(c => proj(c))))}));
     const mAreas = viewG.append("g").selectAll("path").data(DATA.areas.features).join("path")
       .attr("d", f => areaPath(f, proj)).attr("fill-rule", "evenodd").attr("vector-effect", "non-scaling-stroke");
@@ -47,8 +65,30 @@
       .style("pointer-events", "none").style("fill", "rgba(242,238,230,.8)").text(f => `${shortArea(f.properties.name)} · ${f.properties.venues}`);
 
     let k = 1;   // zoom scale; marks shrink as k grows so crowded venues pull apart
+    // Pos = where each dot is currently drawn (true position P, nudged by dodge()).
+    let Pos = new Map(P), delaunay = null, layoutK = null;
+    // Re-arrange the map dots for zoom level kk. Dot radius in map units is
+    // 4.5 / kk^0.75, so the collision radius shrinks as you zoom in and the dots
+    // drift back towards their true locations. Pulling strength is kept high so
+    // a dot never wanders far from its real place.
+    function layoutMap(kk, animate){
+      if (layoutK !== null && Math.abs(kk - layoutK) < .05) return;   // same zoom: nothing to do
+      layoutK = kk;
+      // At the overview (k = 1) fully separating 70 CBD dots would push them far
+      // outside the CBD, so dots may still overlap by up to ~45%; from 2x zoom
+      // upwards they are fully separated.
+      const spread = Math.min(1, .55 + .45 * (kk - 1));
+      const rr = (4.5 / Math.pow(kk, .75)) * spread + .6 / kk;          // dot radius (scaled) + small gap
+      Pos = dodge(V.map(d => ({id: d.id, x: P.get(d.id)[0], y: P.get(d.id)[1]})), rr, {sx: .35, sy: .35, ticks: 200});
+      delaunay = d3.Delaunay.from(V, d => Pos.get(d.id)[0], d => Pos.get(d.id)[1]);   // hit-testing follows the drawn dots
+      const t = animate && !SS.reduceMotion ? d3.transition().duration(350) : null;
+      [mDots, mHalo].forEach(sel => (t ? sel.transition(t) : sel)
+        .attr("cx", d => Pos.get(d.id)[0]).attr("cy", d => Pos.get(d.id)[1]));
+    }
     const zoom = d3.zoom().scaleExtent([1, 10]).translateExtent([[-mw * .5, -mh * .5], [mw * 1.5, mh * 1.5]])
-      .on("zoom", ev => { k = ev.transform.k; viewG.attr("transform", ev.transform); sizeMarks(); });
+      .on("zoom", ev => { k = ev.transform.k; viewG.attr("transform", ev.transform); sizeMarks(); })
+      .on("end", ev => layoutMap(ev.transform.k, true));   // re-arrange once the zoom settles
+    layoutMap(1, false);
     mapSvg.call(zoom).on("dblclick.zoom", null);
     // Zoom-to-bounding-box calculation follows Mike Bostock's "Zoom to bounding box" example
     // (https://observablehq.com/@d3/zoom-to-bounding-box), adapted to fit a box of venue points.
@@ -56,6 +96,7 @@
       const s = Math.min(10, .9 / Math.max((x1 - x0) / (mw - pad), (y1 - y0) / (mh - pad)));
       ease(mapSvg).call(zoom.transform, d3.zoomIdentity.translate(mw / 2, mh / 2).scale(s).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
     }
+    // Bounding box of the CBD venues, used by the "Zoom to CBD" button
     const cbdBox = () => { const pts = V.filter(d => d.cbd).map(d => P.get(d.id));
       return [[d3.min(pts, p => p[0]), d3.min(pts, p => p[1])], [d3.max(pts, p => p[0]), d3.max(pts, p => p[1])]]; };
     d3.selectAll(".zoom-ctrls button").on("click", function(){
@@ -73,15 +114,18 @@
     }
 
     // Nearest-venue picking within 18 screen px (works even where dots overlap), using
-    // Delaunay.find as documented at https://d3js.org/d3-delaunay/delaunay
-    const delaunay = d3.Delaunay.from(V, d => P.get(d.id)[0], d => P.get(d.id)[1]);
+    // Delaunay.find as documented at https://d3js.org/d3-delaunay/delaunay.
+    // The Delaunay index is rebuilt in layoutMap() so it matches the drawn dots.
     function nearest(ev){
       const t = d3.zoomTransform(mapSvg.node()), [mx, my] = t.invert(d3.pointer(ev, mapSvg.node()));
-      const d = V[delaunay.find(mx, my)], [px, py] = P.get(d.id);
+      const d = V[delaunay.find(mx, my)], [px, py] = Pos.get(d.id);
       return (Math.hypot(px - mx, py - my) * t.k <= 18 && pass(d)) ? d : null;
     }
+    // Which CLUE area is under the pointer? (point-in-polygon on the projected rings)
     const areaAt = ev => { const pt = d3.zoomTransform(mapSvg.node()).invert(d3.pointer(ev, mapSvg.node()));
       const hit = areaRings.find(a => a.rings.some(r => d3.polygonContains(r, pt))); return hit ? hit.f : null; };
+    // Map pointer handling: a nearby venue wins over the area beneath it.
+    // Hover shows a tooltip; click pins the venue, or filters to CBD / Elsewhere.
     mapSvg.on("mousemove", ev => {
       const d = nearest(ev);
       mDots.attr("stroke", v => v === d || v.id === state.pin ? "#f2eee6" : "rgba(0,0,0,.5)");
@@ -107,9 +151,18 @@
     sSvg.append("g").attr("class", "axis").attr("transform", `translate(0,${sh - 26})`).call(d3.axisBottom(sx).tickValues([0, 5, 10, 15, 20, 25]).tickSize(0).tickPadding(6)).select(".domain").remove();
     sSvg.append("text").attr("x", (78 + sw) / 2).attr("y", sh - 2).attr("text-anchor", "middle").attr("font-size", 11).text("Years recorded in the census");
     [["CBD", 30], ["Elsewhere", 76]].forEach(([t, y]) => sSvg.append("text").attr("x", 70).attr("y", y + 4).attr("text-anchor", "end").attr("font-size", 12).style("fill", "var(--ink)").text(t));
-    const jitter = d3.randomLcg(7), jv = new Map(V.map(d => [d.id, jitter()]));
+    // Beeswarm: each venue is pulled hard towards its exact year (x) and gently
+    // towards its row's centre line (y), and dots push each other apart. Venues
+    // with the same year count stack around the row line instead of overlapping,
+    // and each category reads as one aligned row. clampY keeps a row in its lane.
+    const ROW_Y = {cbd: 30, else: 76};
+    const sPos = dodge(V.map(d => ({id: d.id, x: sx(d.n_years), y: d.cbd ? ROW_Y.cbd : ROW_Y.else})), 4.1,
+      {sx: 1, sy: .08, ticks: 240, clampY: 16});
     const sDots = sSvg.append("g").selectAll("circle").data(V).join("circle")
-      .attr("cx", d => sx(d.n_years)).attr("cy", d => (d.cbd ? 30 : 76) + (jv.get(d.id) - .5) * 20).attr("fill", d => COL[d.group]).style("cursor", "pointer");
+      .attr("cx", d => sPos.get(d.id)[0]).attr("cy", d => sPos.get(d.id)[1]).attr("fill", d => COL[d.group]).style("cursor", "pointer");
+    // Fixed pseudo-random offsets, still used by the Type view rows.
+    const jitter = d3.randomLcg(7), jv = new Map(V.map(d => [d.id, jitter()]));
+    // One "typical venue" marker per row (true = CBD, false = Elsewhere); positioned in update()
     const sTyp = sSvg.append("g").selectAll("g").data([true, false]).join("g");
     sTyp.append("line").attr("stroke", "var(--ink)").attr("stroke-width", 2).attr("y1", d => d ? 14 : 60).attr("y2", d => d ? 46 : 92);
     sTyp.append("text").attr("font-size", 11).style("fill", "var(--ink)").attr("y", d => d ? 10 : 56).attr("text-anchor", "middle");
@@ -118,6 +171,8 @@
     const vSvg = d3.select("#eVenue"), vw = 560, vh = 200, vL = 104, vR = 14, vT = 10, vB = 34;
     vSvg.attr("viewBox", `0 0 ${vw} ${vh}`);
     let vDots = d3.select(null), typeScales = null;
+    // Redrawn from scratch whenever the Size / Type toggle changes; filters and
+    // highlights are then applied by update() like every other view.
     function drawVenue(){
       vSvg.selectAll("*").remove();
       typeScales = null;
@@ -127,11 +182,17 @@
         vSvg.append("g").attr("class", "axis").attr("transform", `translate(${vL - 50},0)`).call(d3.axisLeft(y).tickValues([0, 5, 10, 15, 20, 25]).tickSize(-(vw - vL + 50 - vR))).call(g => g.selectAll(".tick line").attr("stroke", "var(--rule)")).select(".domain").remove();
         vSvg.append("text").attr("x", (vL - 50 + vw) / 2).attr("y", vh - 4).attr("text-anchor", "middle").attr("font-size", 11.5).text("Room size: people the venue is licensed to hold (log scale)");
         vSvg.append("text").attr("transform", `translate(16,${(vh - vB) / 2}) rotate(-90)`).attr("text-anchor", "middle").attr("font-size", 11.5).text("Years recorded");
+        // Least-squares trend of years on log10(capacity): slope b, intercept a.
+        // Drawn as a dashed line for context only (the reported test is Spearman).
         const lx = V.map(d => Math.log10(d.capacity)), ly = V.map(d => d.n_years), mx = d3.mean(lx), my = d3.mean(ly);
         const b = d3.sum(lx.map((v, i) => (v - mx) * (ly[i] - my))) / d3.sum(lx.map(v => (v - mx) ** 2)), a = my - b * mx;
         vSvg.append("line").attr("x1", x(50)).attr("x2", x(1000)).attr("y1", y(a + b * Math.log10(50))).attr("y2", y(a + b * 3)).attr("stroke", "var(--ink)").attr("stroke-dasharray", "6 4").attr("opacity", .7);
-        vDots = vSvg.append("g").selectAll("circle").data(V).join("circle").attr("cx", d => x(d.capacity)).attr("cy", d => y(d.n_years)).attr("fill", d => COL[d.group]);
+        // Many venues share both a room size and a year count, so nudge dots
+        // apart (radius 4.4 + 0.6 gap) while keeping each close to its true point.
+        const vPos = dodge(V.map(d => ({id: d.id, x: x(d.capacity), y: y(d.n_years)})), 5, {sx: .5, sy: .5, ticks: 200});
+        vDots = vSvg.append("g").selectAll("circle").data(V).join("circle").attr("cx", d => vPos.get(d.id)[0]).attr("cy", d => vPos.get(d.id)[1]).attr("fill", d => COL[d.group]);
       } else {
+        // Type view: one band per venue type; rows are clickable to filter by type
         const x = d3.scaleLinear([0, 25], [vL, vw - vR]), y = d3.scaleBand(TYPES, [vT, vh - vB]).padding(.2);
         vSvg.append("g").attr("class", "axis").attr("transform", `translate(0,${vh - vB})`).call(d3.axisBottom(x).tickValues([0, 5, 10, 15, 20, 25]).tickSize(-(vh - vB - vT))).call(g => g.selectAll(".tick line").attr("stroke", "var(--rule)")).select(".domain").remove();
         vSvg.append("text").attr("x", (vL + vw) / 2).attr("y", vh - 4).attr("text-anchor", "middle").attr("font-size", 11.5).text("Years recorded in the census");
@@ -162,8 +223,12 @@
       const svg = d3.select("#eEcon"), w = 440, h = 180, L = 56, R = 14;
       svg.attr("viewBox", `0 0 ${w} ${h}`);
       const parse = d3.utcParse("%Y-%m-%d");
+      // One point per licence snapshot date: the first interval's start, then every interval's end
       const pts = [{t: parse(I[0].start), v: I[0].spend_start}, ...I.map(d => ({t: parse(d.end), v: d.spend_end}))];
-      const x = d3.scaleUtc(d3.extent(pts, d => d.t), [L, w - R]), y = d3.scaleLinear([1100, 2150], [h - 28, 12]);
+      // Both scales are padded so no point lands on the plot edge or on an axis label
+      // (the first point, $1,209m, used to sit on the $1,200 label in the corner).
+      const x = d3.scaleUtc(d3.extent(pts, d => d.t), [L + 12, w - R - 8]),
+            y = d3.scaleLinear([1000, 2200], [h - 34, 14]);
       svg.append("g").attr("class", "axis").attr("transform", `translate(0,${h - 28})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.utcFormat("%Y")).tickSize(0).tickPadding(6)).select(".domain").remove();
       svg.append("g").attr("class", "axis").attr("transform", `translate(${L},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d => "$" + SS.fmt(d)).tickSize(-(w - L - R))).call(g => g.selectAll(".tick line").attr("stroke", "var(--rule)")).select(".domain").remove();
       svg.append("path").datum(pts).attr("fill", "none").attr("stroke", "var(--spend)").attr("stroke-width", 2.5).attr("d", d3.line(d => x(d.t), d => y(d.v)));
@@ -174,6 +239,8 @@
     /* ---------- One update for every linked view ---------- */
     function update(){
       const f = V.filter(pass), fc = f.filter(d => d.cbd), fe = f.filter(d => !d.cbd);
+      // Three visual levels: filtered out (almost hidden), kept but outside the
+      // highlighted legend group (dimmed), kept and highlighted (full strength)
       const lit = d => pass(d) && (!state.group || d.group === state.group);
       const op = d => pass(d) ? (lit(d) ? 1 : .2) : .06;
       const pinned = d => d.id === state.pin;
@@ -205,6 +272,7 @@
       });
       d3.selectAll(".median").classed("on", function(){ return state.loc === this.dataset.k; });
 
+      // Type view only: move each row's "typical venue" tick to the median of the filtered venues
       if (state.view === "type" && typeScales) {
         const sc = typeScales;
         const rows = TYPES.map(t => ({t, m: typical(f.filter(d => d.type === t))})).filter(r => r.m !== null);
@@ -222,12 +290,13 @@
     d3.select("#fType").on("change", function(){ state.type = this.value; update(); });
     d3.selectAll("#fLoc button").on("click", function(){ state.loc = this.dataset.k; update(); });
     d3.selectAll(".median").on("click", function(){ state.loc = state.loc === this.dataset.k ? "all" : this.dataset.k; update(); });
+    // Find a venue: pin it, clear any filter that would hide it, and zoom the map to it (4x)
     d3.select("#fFind").on("change", function(){
       const d = V.find(v => v.name.toLowerCase() === this.value.trim().toLowerCase());
       if (!d) return;
       state.pin = d.id;
       if (!pass(d)) { state.type = "All"; state.loc = "all"; }
-      const [px, py] = P.get(d.id);
+      const [px, py] = Pos.get(d.id);
       ease(mapSvg).call(zoom.transform, d3.zoomIdentity.translate(mw / 2, mh / 2).scale(4).translate(-px, -py));
       update();
     });

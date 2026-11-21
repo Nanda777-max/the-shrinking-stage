@@ -7,9 +7,11 @@
 (function(){
   "use strict";
   const {V, YEARS, COL, DATA, venueAreas, areaPath, isCBD, shortArea} = SS;
+  // setYear is created in init() and reused by play(); timer/delay hold the running animation
   let setYear = null, timer = null, delay = null;
 
   function init(){
+    // Size the map to the hero area actually on screen (with a sensible minimum)
     const svg = d3.select("#lights"), box = svg.node().getBoundingClientRect();
     const W = Math.max(400, box.width), H = Math.max(300, box.height);
     svg.attr("viewBox", `0 0 ${W} ${H}`);
@@ -32,6 +34,8 @@
     const c = proj(DATA.areas.features.find(f => isCBD(f.properties.name)).properties.label);
     svg.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", Math.min(W, H) * .32).attr("fill", "url(#landSpot)").style("pointer-events", "none");
 
+    // Each venue is two circles: a blurred halo (the glow, no pointer events) and a
+    // small "bulb" on top that carries the colour and the tooltip
     const pos = d => proj([d.lon, d.lat]);
     const halo = svg.append("g").selectAll("circle").data(V).join("circle")
       .attr("cx", d => pos(d)[0]).attr("cy", d => pos(d)[1]).attr("r", 9)
@@ -44,6 +48,9 @@
       .attr("font-size", 11.5).attr("font-weight", 600).attr("paint-order", "stroke").attr("stroke", "#0d0c11").attr("stroke-width", 3)
       .style("fill", "rgba(242,238,230,.75)").style("pointer-events", "none");
 
+    // Show the map for census year y: lit venues glow in their persistence colour;
+    // unlit ones are dark grey if they have already appeared before (a "gone dark"
+    // venue) and near-black if they have not opened yet. Areas re-shade by count.
     setYear = y => {
       const on = d => d.years.includes(y);
       const perArea = d3.rollup(V.filter(on), v => v.length, d => d.area);

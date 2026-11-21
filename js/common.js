@@ -36,6 +36,8 @@ window.SS = (function(){
 
   /* ---------- Tooltip (one shared element, glass style) ---------- */
   const tipEl = document.getElementById("tip");
+  // showTip(event, title, [[label, value], ...]): fills the tooltip and places it
+  // next to the pointer, flipping left / up when it would run off the window.
   function showTip(ev, title, rows) {
     if (!tipEl) return;
     tipEl.innerHTML = `<div class="t">${title}</div>` +
@@ -54,6 +56,8 @@ window.SS = (function(){
   ];
 
   /* ---------- Legend with click-to-highlight (same behaviour on every page) ---------- */
+  // Builds three toggle buttons in #containerId. Clicking one calls onChange(group),
+  // clicking it again calls onChange(null). Returns {reset()} for "Reset everything".
   function legend(containerId, onChange) {
     const box = document.getElementById(containerId);
     if (!box) return { reset() {} };
@@ -78,11 +82,39 @@ window.SS = (function(){
   /* ---------- Map helpers: CLUE outlines projected point by point (winding order never matters) ---------- */
   const venueAreas = {type: "FeatureCollection", features: DATA.areas.features.filter(f => f.properties.venues > 0)};
   const isCBD = name => name === "Melbourne (CBD)";
+  // GeoJSON feature -> SVG path string. Projecting every vertex directly (rather than
+  // d3.geoPath) avoids d3's spherical winding rules, which can fill the whole globe
+  // when a polygon's ring order is reversed in the source file.
   const areaPath = (f, proj) => f.geometry.coordinates.map(poly => poly.map(ring =>
     "M" + ring.map(c => proj(c).map(v => v.toFixed(1)).join(",")).join("L") + "Z").join("")).join("");
   const shortArea = n => isCBD(n) ? "CBD" : n.replace(" (Residential)", "");
 
+  /* ---------- dodge(): collision layout for dot charts (stops overplotting) ----------
+     Many venues share a location, a room size or a year count, so plotting them
+     at their exact positions hides some dots under others. dodge() nudges dots
+     apart just enough to make every venue visible.
+       nodes: [{id, x, y}] target positions, in SVG units
+       r:     minimum distance between dot centres (dot radius + a small gap)
+       sx/sy: how strongly each dot is pulled back to its true x / y. A high sx
+              with a low sy gives a beeswarm (exact x, spread vertically).
+       clampY: optional, keeps every dot within ±clampY of its target y (lanes)
+     d3.forceSimulation runs synchronously for a fixed number of ticks, starting
+     from the true positions, so the layout is identical on every load (no
+     animation, no randomness). Returns Map(id -> [x, y]). */
+  function dodge(nodes, r, {sx = .6, sy = .6, ticks = 160, clampY = null} = {}){
+    const ns = nodes.map(n => ({id: n.id, tx: n.x, ty: n.y, x: n.x, y: n.y}));
+    const sim = d3.forceSimulation(ns).stop()
+      .force("x", d3.forceX(n => n.tx).strength(sx))
+      .force("y", d3.forceY(n => n.ty).strength(sy))
+      .force("c", d3.forceCollide(r).iterations(3));
+    for (let i = 0; i < ticks; i++) {
+      sim.tick();
+      if (clampY) ns.forEach(n => { n.y = Math.max(n.ty - clampY, Math.min(n.ty + clampY, n.y)); });
+    }
+    return new Map(ns.map(n => [n.id, [n.x, n.y]]));
+  }
+
   return { DATA, V: DATA.venues, I: DATA.intervals, STATS: DATA.stats, COL, GROUPS, LABEL, TYPES, YEARS,
-           reduceMotion, fmt, yrs, showTip, hideTip, venueRows, legend, venueAreas, isCBD, areaPath, shortArea,
+           reduceMotion, fmt, yrs, showTip, hideTip, venueRows, legend, venueAreas, isCBD, areaPath, shortArea, dodge,
            views: {} };   // views: each chart file registers {init, enter} here
 })();
