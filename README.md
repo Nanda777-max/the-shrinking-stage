@@ -131,11 +131,13 @@ Requirements: R 4.5.2, with the packages `dplyr` (1.2.0) and `jsonlite` (2.0.0).
 After the project was marked, the Encore page was revised to fix the overplotting the marker pointed out:
 
 - **Map:** the venue dots are re-arranged every time a zoom ends. At the overview they may still overlap a little, so the CBD cluster stays inside the CBD. From 2× zoom upwards no two dots overlap, and the further in you zoom, the closer each dot sits to its true location. Hovering and clicking follow the moved dots.
-- **Room-size scatter** (Encore and Track 03): venues that share a room size and a year count are nudged apart just far enough to be seen separately.
-- **CBD / Elsewhere strip:** a beeswarm replaces the random jitter, so each category is one aligned row and venues with the same year count stack around the row line.
+- **Room-size scatter** (Encore and Track 03): years on record stay exact. Venues that overlap on the same year line slide sideways only, by at most about 4% of room size on the log scale.
+- **CBD / Elsewhere strip:** a stacked dot plot replaces the random jitter. Each category is one aligned row, every dot sits exactly on its year, and venues with the same year count stack vertically in one column.
 - **Hospitality-spending line:** the scales are padded, so the first point no longer sits on the plot corner and the `$1,200` label.
 
-All four use one shared collision helper, `SS.dodge()` in `js/common.js`, built on `d3.forceSimulation`. It runs a fixed number of steps from each dot's true position, so the layout is the same every time the page loads. More code comments were added across the scripts.
+The helpers are in `js/common.js`:
+- `SS.dodge()` is used for the map. It runs `d3.forceSimulation` for a fixed number of steps from each dot's true position, so the layout is the same every time the page loads.
+- `SS.dodgeX()` is used for the scatters. It moves dots horizontally only, so the year value is never changed. More code comments were added across the scripts.
 
 ## Possible next steps
 

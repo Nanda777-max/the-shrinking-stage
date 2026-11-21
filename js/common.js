@@ -114,7 +114,35 @@ window.SS = (function(){
     return new Map(ns.map(n => [n.id, [n.x, n.y]]));
   }
 
+  /* ---------- dodgeX(): horizontal-only collision layout, y stays exact ----------
+     For scatters where y is a whole number (years on record) that must stay
+     accurate: dots on the same y line are slid sideways just enough to stop
+     overlapping. Overlapping dots are merged into a cluster that is centred on
+     the mean of their true x positions (so a cluster never drifts to one side),
+     and clusters keep merging until none overlap.
+       nodes: [{id, x, y}]   gap: minimum centre-to-centre distance
+     Returns Map(id -> [x, y]). */
+  function dodgeX(nodes, gap){
+    const out = new Map();
+    d3.groups(nodes, n => n.y).forEach(([y, line]) => {
+      const clusters = [];   // each: {items (sorted by x), centre}
+      [...line].sort((a, b) => a.x - b.x || d3.ascending(a.id, b.id)).forEach(n => {
+        clusters.push({items: [n], centre: n.x});
+        // merge with the previous cluster while their extents overlap
+        while (clusters.length > 1) {
+          const b = clusters[clusters.length - 1], a = clusters[clusters.length - 2];
+          const aRight = a.centre + (a.items.length - 1) * gap / 2, bLeft = b.centre - (b.items.length - 1) * gap / 2;
+          if (bLeft - aRight >= gap) break;
+          const items = a.items.concat(b.items);
+          clusters.splice(-2, 2, {items, centre: d3.mean(items, m => m.x)});
+        }
+      });
+      clusters.forEach(c => c.items.forEach((n, i) => out.set(n.id, [c.centre + (i - (c.items.length - 1) / 2) * gap, y])));
+    });
+    return out;
+  }
+
   return { DATA, V: DATA.venues, I: DATA.intervals, STATS: DATA.stats, COL, GROUPS, LABEL, TYPES, YEARS,
-           reduceMotion, fmt, yrs, showTip, hideTip, venueRows, legend, venueAreas, isCBD, areaPath, shortArea, dodge,
+           reduceMotion, fmt, yrs, showTip, hideTip, venueRows, legend, venueAreas, isCBD, areaPath, shortArea, dodge, dodgeX,
            views: {} };   // views: each chart file registers {init, enter} here
 })();

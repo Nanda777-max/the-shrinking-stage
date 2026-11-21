@@ -15,8 +15,9 @@
    stays visible:
      - map: dots are re-arranged each time a zoom ends; the further you zoom in,
        the closer each dot sits to its true position
-     - size scatter: dots are nudged just far enough apart to stop overlapping
-     - CBD / Elsewhere strip: a beeswarm, so each category is one aligned row
+     - size scatter: years stay exact; overlapping dots slide sideways only (SS.dodgeX)
+     - CBD / Elsewhere strip: a stacked dot plot, so each category is one aligned
+       row and every dot sits exactly on its year (no sideways shift)
    ============================================================================= */
 (function(){
   "use strict";
@@ -145,27 +146,31 @@
       });
 
     /* ---------- Years-on-record strip ---------- */
-    const sSvg = d3.select("#eStrip"), sw = 440, sh = 120;
+    const sSvg = d3.select("#eStrip"), sw = 440, sh = 136;
     sSvg.attr("viewBox", `0 0 ${sw} ${sh}`);
     const sx = d3.scaleLinear([0, 25], [78, sw - 14]);
-    sSvg.append("g").attr("class", "axis").attr("transform", `translate(0,${sh - 26})`).call(d3.axisBottom(sx).tickValues([0, 5, 10, 15, 20, 25]).tickSize(0).tickPadding(6)).select(".domain").remove();
+    sSvg.append("g").attr("class", "axis").attr("transform", `translate(0,${sh - 24})`).call(d3.axisBottom(sx).tickValues([0, 5, 10, 15, 20, 25]).tickSize(0).tickPadding(6)).select(".domain").remove();
     sSvg.append("text").attr("x", (78 + sw) / 2).attr("y", sh - 2).attr("text-anchor", "middle").attr("font-size", 11).text("Years recorded in the census");
-    [["CBD", 30], ["Elsewhere", 76]].forEach(([t, y]) => sSvg.append("text").attr("x", 70).attr("y", y + 4).attr("text-anchor", "end").attr("font-size", 12).style("fill", "var(--ink)").text(t));
-    // Beeswarm: each venue is pulled hard towards its exact year (x) and gently
-    // towards its row's centre line (y), and dots push each other apart. Venues
-    // with the same year count stack around the row line instead of overlapping,
-    // and each category reads as one aligned row. clampY keeps a row in its lane.
-    const ROW_Y = {cbd: 30, else: 76};
-    const sPos = dodge(V.map(d => ({id: d.id, x: sx(d.n_years), y: d.cbd ? ROW_Y.cbd : ROW_Y.else})), 4.1,
-      {sx: 1, sy: .08, ticks: 240, clampY: 16});
+    const ROW_Y = {cbd: 38, else: 94};   // centre line of each row
+    [["CBD", ROW_Y.cbd], ["Elsewhere", ROW_Y.else]].forEach(([t, y]) => sSvg.append("text").attr("x", 70).attr("y", y + 4).attr("text-anchor", "end").attr("font-size", 12).style("fill", "var(--ink)").text(t));
+    // Stacked dot plot. Years on record are whole numbers, so venues in the same
+    // row with the same count are stacked in a vertical column centred on the row
+    // line, at EXACTLY their year on x (no sideways shift, so the position stays
+    // accurate). Spacing 7.6 = dot diameter, so dots touch but never overlap. The
+    // tallest stack (7 CBD venues at 17 years) spans ±23 around the line.
+    const STACK = 7.6, sPos = new Map();
+    d3.groups(V, d => d.cbd, d => d.n_years).forEach(([isC, byYear]) => byYear.forEach(([n, vs]) => {
+      vs.sort((a, b) => d3.ascending(a.name, b.name))   // fixed order inside a stack
+        .forEach((d, i) => sPos.set(d.id, [sx(n), (isC ? ROW_Y.cbd : ROW_Y.else) + (i - (vs.length - 1) / 2) * STACK]));
+    }));
     const sDots = sSvg.append("g").selectAll("circle").data(V).join("circle")
       .attr("cx", d => sPos.get(d.id)[0]).attr("cy", d => sPos.get(d.id)[1]).attr("fill", d => COL[d.group]).style("cursor", "pointer");
     // Fixed pseudo-random offsets, still used by the Type view rows.
     const jitter = d3.randomLcg(7), jv = new Map(V.map(d => [d.id, jitter()]));
     // One "typical venue" marker per row (true = CBD, false = Elsewhere); positioned in update()
     const sTyp = sSvg.append("g").selectAll("g").data([true, false]).join("g");
-    sTyp.append("line").attr("stroke", "var(--ink)").attr("stroke-width", 2).attr("y1", d => d ? 14 : 60).attr("y2", d => d ? 46 : 92);
-    sTyp.append("text").attr("font-size", 11).style("fill", "var(--ink)").attr("y", d => d ? 10 : 56).attr("text-anchor", "middle");
+    sTyp.append("line").attr("stroke", "var(--ink)").attr("stroke-width", 2).attr("y1", d => d ? 14 : 78).attr("y2", d => d ? 62 : 110);
+    sTyp.append("text").attr("font-size", 11).style("fill", "var(--ink)").attr("y", d => d ? 10 : 74).attr("text-anchor", "middle");
 
     /* ---------- Venue panel: Size scatter or Type rows ---------- */
     const vSvg = d3.select("#eVenue"), vw = 560, vh = 200, vL = 104, vR = 14, vT = 10, vB = 34;
@@ -187,9 +192,11 @@
         const lx = V.map(d => Math.log10(d.capacity)), ly = V.map(d => d.n_years), mx = d3.mean(lx), my = d3.mean(ly);
         const b = d3.sum(lx.map((v, i) => (v - mx) * (ly[i] - my))) / d3.sum(lx.map(v => (v - mx) ** 2)), a = my - b * mx;
         vSvg.append("line").attr("x1", x(50)).attr("x2", x(1000)).attr("y1", y(a + b * Math.log10(50))).attr("y2", y(a + b * 3)).attr("stroke", "var(--ink)").attr("stroke-dasharray", "6 4").attr("opacity", .7);
-        // Many venues share both a room size and a year count, so nudge dots
-        // apart (radius 4.4 + 0.6 gap) while keeping each close to its true point.
-        const vPos = dodge(V.map(d => ({id: d.id, x: x(d.capacity), y: y(d.n_years)})), 5, {sx: .5, sy: .5, ticks: 200});
+        // Many venues share both a room size and a year count. Years stay exact;
+        // overlapping dots on the same year line slide sideways only (SS.dodgeX).
+        // Year lines are only ~6.2 units apart here, so dots use radius 3.1 in this
+        // view (see update()) to avoid touching the next year's line; gap = 2r + 0.6.
+        const vPos = SS.dodgeX(V.map(d => ({id: d.id, x: x(d.capacity), y: y(d.n_years)})), 6.8);
         vDots = vSvg.append("g").selectAll("circle").data(V).join("circle").attr("cx", d => vPos.get(d.id)[0]).attr("cy", d => vPos.get(d.id)[1]).attr("fill", d => COL[d.group]);
       } else {
         // Type view: one band per venue type; rows are clickable to filter by type
@@ -254,7 +261,8 @@
         .attr("stroke", a => isCBD(a.properties.name) ? "rgba(242,238,230,.65)" : "rgba(255,255,255,.16)")
         .attr("stroke-width", a => isCBD(a.properties.name) ? 1.6 : 1);
       sDots.attr("opacity", op).attr("r", d => pinned(d) ? 7 : 3.8).attr("stroke-width", d => pinned(d) ? 2.5 : 1).attr("stroke", d => pinned(d) ? "#f2eee6" : "var(--stage)");
-      vDots.attr("opacity", op).attr("r", d => pinned(d) ? 8 : 4.4).attr("stroke-width", d => pinned(d) ? 2.5 : 1).attr("stroke", d => pinned(d) ? "#f2eee6" : "var(--stage)");
+      const vr = state.view === "size" ? 3.1 : 4.4;   // smaller dots in the Size scatter (tight year spacing)
+      vDots.attr("opacity", op).attr("r", d => pinned(d) ? 8 : vr).attr("stroke-width", d => pinned(d) ? 2.5 : 1).attr("stroke", d => pinned(d) ? "#f2eee6" : "var(--stage)");
 
       // "Typical venue" cards in plain words
       const card = (vEl, nEl, arr, off) => {

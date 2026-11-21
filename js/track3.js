@@ -36,9 +36,9 @@
       svg.append("line").attr("x1", x(50)).attr("x2", x(1000)).attr("y1", y(a + b * Math.log10(50))).attr("y2", y(a + b * 3))
         .attr("stroke", "var(--ink)").attr("stroke-width", 2).attr("stroke-dasharray", "7 5");
       svg.append("text").attr("x", x(1000)).attr("y", y(25) + 14).attr("text-anchor", "end").attr("font-size", 12.5).style("fill", "var(--ink)").text("Dashed line almost flat: no clear link");
-      // Venues often share both a room size and a year count; dodge() separates
-      // them (radius 5 + 0.8 gap) while keeping each dot close to its true point.
-      const pos = SS.dodge(V.map(d => ({id: d.id, x: x(d.capacity), y: y(d.n_years)})), 5.8, {sx: .5, sy: .5, ticks: 200});
+      // Venues often share both a room size and a year count. Years stay exact;
+      // overlapping dots on the same year line slide sideways only (SS.dodgeX).
+      const pos = SS.dodgeX(V.map(d => ({id: d.id, x: x(d.capacity), y: y(d.n_years)})), 10.6);
       svg.selectAll(".v").data(V, d => d.id).join("circle").attr("class", "v")
         .attr("cx", d => pos.get(d.id)[0]).attr("cy", d => pos.get(d.id)[1]).attr("r", 5).call(dots);
       paint();
