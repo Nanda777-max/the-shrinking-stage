@@ -1,0 +1,22 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.claude/
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+*_cache/
+*_files/
+
+# Python / Jupyter
+.ipynb_checkpoints/
+__pycache__/
+
+# Raw source data (download separately, see wrangling/README.md)
+dataset_B_snapshots/
+*.xlsx

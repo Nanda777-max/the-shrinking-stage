@@ -1,0 +1,272 @@
+/* =============================================================================
+   The Shrinking Stage: styles
+   1. Fonts and design tokens   2. Base   3. Top bar and navigation
+   4. Pages and transitions     5. Track layout and text   6. Controls
+   7. Landing   8. Track-specific   9. Encore   10. Credits   11. Tour and tooltip
+   12. Responsive and reduced motion
+   ============================================================================= */
+
+/* ---------- 1. Fonts (bundled in /fonts, SIL Open Font License) and tokens ---------- */
+/* Files from Fontsource v5 (latin subset), licences in fonts/*-LICENSE.txt */
+@font-face{font-family:"Big Shoulders Display";src:url("../fonts/big-shoulders-display-latin-800-normal.woff2") format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:"Big Shoulders Display";src:url("../fonts/big-shoulders-display-latin-900-normal.woff2") format("woff2");font-weight:900;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url("../fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url("../fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2");font-weight:500 700;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("../fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");font-weight:400 600;font-display:swap}
+
+:root{
+  /* Surfaces */
+  --stage:#0d0c11; --panel:#121116; --panel-2:#1d1c23;
+  --rule:rgba(255,255,255,.10); --rule-2:rgba(255,255,255,.18);
+  /* Text */
+  --ink:#f2eee6; --body:#dcd7ce; --muted:#a8a298; --faint:#6f6a63; --warn:#f0d9a8;
+  /* Data colours: persistence groups (Okabe-Ito hues), used for nothing else */
+  --long:#009E73; --medium:#E69F00; --short:#0072B2;
+  /* Other data colours */
+  --spend:#CC79A7; --area-cbd:#e6dfd1; --area-else:#7d7870;
+  /* Glass: navigation, tooltips and the tour only, never behind a chart */
+  --glass:rgba(29,28,35,.66); --glass-edge:rgba(255,255,255,.14);
+  --display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",Consolas,ui-monospace,monospace;
+  --topbar-h:56px;
+}
+
+/* ---------- 2. Base ---------- */
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);font:15px/1.55 var(--sans)}
+a{color:inherit}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.skip{position:absolute;left:-999px;top:8px;z-index:100;background:var(--ink);color:var(--stage);padding:8px 12px}
+.skip:focus{left:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg text{font-family:var(--sans);fill:var(--muted)}
+.axis text{font:11.5px var(--mono);fill:var(--muted)}
+.axis line,.axis path{stroke:var(--rule-2)}
+.note{font:12px var(--mono);color:var(--muted)}
+
+/* ---------- 3. Top bar ---------- */
+.topbar{position:fixed;inset:0 0 auto 0;height:var(--topbar-h);z-index:30;display:flex;align-items:center;gap:16px;padding:0 20px;
+  background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--glass-edge)}
+.brand{font:800 20px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;text-decoration:none}
+.setlist{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.track-chip{font:500 11.5px var(--mono);color:var(--muted);padding:7px 10px;border:1px solid transparent;white-space:nowrap;text-decoration:none}
+.track-chip .no{color:var(--faint);margin-right:6px}
+.track-chip:hover{color:var(--ink)}
+.track-chip.on{color:var(--ink);border-color:var(--rule-2);background:rgba(255,255,255,.05)}
+.track-chip.on .no{color:var(--ink)}
+.track-chip.locked{opacity:.5}
+.track-chip .lock{font-size:10px}
+.track-chip:not(.locked) .lock{display:none}
+.progress{position:fixed;top:var(--topbar-h);left:0;right:0;height:2px;background:var(--rule);z-index:30}
+.progress i{display:block;height:100%;width:0;background:var(--ink);transition:width .45s ease}
+
+/* ---------- 4. Pages and transitions ---------- */
+main{position:relative;min-height:100vh}
+.page{display:none}
+.page.active{display:grid}
+body.in-app main{padding-top:calc(var(--topbar-h) + 2px)}
+/* Entering page slides in; its big track number moves less (parallax) */
+.page.enter{animation:pageIn .5s cubic-bezier(.2,.7,.2,1) both}
+.page.enter .track-no{animation:numIn .5s cubic-bezier(.2,.7,.2,1) both}
+.page.enter-back{animation:pageInBack .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes pageIn{from{opacity:0;transform:translateX(48px)}to{opacity:1;transform:none}}
+@keyframes pageInBack{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:none}}
+@keyframes numIn{from{transform:translateX(-30px)}to{transform:none}}
+
+/* ---------- 5. Track layout and text ---------- */
+.track{grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);min-height:calc(100vh - var(--topbar-h) - 2px);position:relative;overflow:hidden}
+.track-no{position:absolute;left:-14px;bottom:-70px;font:900 300px/1 var(--display);color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.05);pointer-events:none;user-select:none}
+.vis{padding:22px 22px 18px;border-right:1px solid var(--rule);position:relative;display:flex;flex-direction:column;min-width:0}
+.vis-title{font:600 14px var(--sans);margin:0}
+.vis-sub{font:12.5px var(--sans);color:var(--muted);margin:2px 0 10px}
+.chart{width:100%;height:auto;display:block}
+.text{padding:26px 26px 22px;display:flex;flex-direction:column;gap:14px;position:relative}
+.kicker{font:500 11.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0}
+.headline{font:800 40px/1 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:0;text-wrap:balance}
+.headline:focus{outline:none}
+.body{font-size:15px;line-height:1.6;color:var(--body);max-width:52ch;margin:0}
+.body b{color:var(--ink);font-weight:600}
+.cue{display:grid;grid-template-columns:72px 1fr;gap:10px;font-size:13.5px;line-height:1.45;padding-top:10px;border-top:1px solid var(--rule)}
+.cue span:first-child{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+details.read{border:1px solid var(--rule);padding:9px 12px;font-size:13.5px}
+details.read summary{cursor:pointer;font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+details.read p{margin:8px 0 0;color:#cfcac1}
+.caveats{display:flex;flex-wrap:wrap;gap:6px}
+.caveat{font:12px/1.35 var(--sans);color:var(--warn);border:1px solid rgba(240,217,168,.35);padding:4px 8px}
+.aside{font-size:13px;color:var(--muted);margin:0}
+.navrow{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:12px}
+.toolrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+
+/* ---------- 6. Controls ---------- */
+.btn{font:600 13px var(--sans);padding:10px 16px;border:1px solid var(--rule-2);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--stage);border-color:var(--ink)}
+.icon-btn{font:500 12px var(--mono);color:var(--ink);border:1px solid var(--rule-2);background:transparent;padding:7px 10px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.icon-btn:hover{border-color:var(--ink)}
+.icon-btn.on{background:var(--ink);color:var(--stage)}
+.seg{display:inline-flex;border:1px solid var(--rule-2)}
+.seg button{font:500 12px var(--mono);background:transparent;color:var(--muted);border:0;padding:6px 10px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--stage)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px}
+.legend.vertical{flex-direction:column;gap:6px;margin-top:8px}
+.legend button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted var(--faint)}
+.legend button:focus-visible{outline:2px solid var(--ink)}
+.legend button.dim{opacity:.35}
+.legend i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.map-ctrls{position:absolute;left:22px;bottom:18px;display:flex;gap:8px;align-items:center;padding:6px;
+  background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--glass-edge)}
+
+/* ---------- 7. Landing ---------- */
+.landing{display:none;height:100vh;min-height:640px;position:relative;overflow:hidden;background:
+  radial-gradient(60% 70% at 72% 38%, rgba(255,236,200,.10), transparent 70%),
+  radial-gradient(40% 50% at 18% 85%, rgba(255,236,200,.05), transparent 70%), var(--stage)}
+.landing.active{display:block}
+.landing.leaving .layer{transition:transform .6s cubic-bezier(.5,0,.75,0),opacity .6s}
+.layer{position:absolute;inset:0;will-change:transform;transition:transform .25s ease-out}
+.back-word{position:absolute;right:-30px;bottom:-60px;font:900 340px/.8 var(--display);color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.07);text-transform:uppercase;user-select:none}
+.lights{position:absolute;right:2%;top:6%;width:58%;height:84%}
+.land-copy{position:absolute;left:56px;top:50px;max-width:560px}
+.land-title{font:900 118px/.86 var(--display);text-transform:uppercase;margin:14px 0 18px}
+.land-q{font:400 21px/1.4 var(--sans);color:#e7e2d9;margin:0 0 18px;max-width:30ch}
+.billing{font:500 12.5px var(--mono);color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin:0 0 28px}
+.billing b{color:var(--ink);font-weight:500}
+.land-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.land-foot{margin:22px 0 0;max-width:52ch;font:12px/1.5 var(--mono);color:var(--muted)}
+/* Ticket notches: a common CSS radial-gradient mask technique (two half-masks, each with a circular cut-out) */
+.ticket{position:relative;display:inline-flex;align-items:stretch;background:var(--ink);color:var(--stage);text-decoration:none;
+  -webkit-mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.ticket:hover{background:#fff}
+.ticket .stub{font:500 10.5px var(--mono);letter-spacing:.14em;writing-mode:vertical-rl;transform:rotate(180deg);padding:10px 8px 10px 16px;border-right:2px dashed rgba(13,12,17,.35)}
+.ticket .main{padding:14px 24px 14px 16px}
+.ticket .main b{display:block;font:800 26px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.ticket .main small{font:12px var(--sans)}
+.glass-btn{font:500 13px var(--sans);color:var(--ink);padding:12px 16px;cursor:pointer;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--glass-edge)}
+.year-readout{position:absolute;right:56px;bottom:40px;text-align:right;font:500 12px var(--mono);color:var(--muted)}
+.year-readout .yr{font:800 64px/1 var(--display);color:var(--ink);display:block}
+.year-readout .cnt b{color:var(--ink)}
+.year-readout .icon-btn{margin-top:10px}
+
+/* ---------- 8. Track-specific ---------- */
+#map3d{cursor:grab;touch-action:none}
+#map3d:active{cursor:grabbing}
+.liner{grid-template-columns:1fr 1.15fr}
+.liner > div:not(.track-no){padding:30px 34px;position:relative}
+.liner .recap{border-right:1px solid var(--rule)}
+.recap ol{list-style:none;padding:0;margin:16px 0 0}
+.recap li{display:grid;grid-template-columns:42px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--rule);font-size:15px;line-height:1.45}
+.recap li span{font:800 26px/1 var(--display);color:var(--muted)}
+.notes5{margin:16px 0 0;padding:0;list-style:none}
+.notes5 li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--rule);font-size:14.5px;line-height:1.5}
+.notes5 li b{font:500 12px var(--mono);color:var(--warn);padding-top:3px}
+.open-q{margin-top:16px;padding:14px 16px;border:1px dashed var(--rule-2);font-size:14px;color:var(--body)}
+.encore-cta{margin-top:26px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+/* ---------- 9. Encore ---------- */
+.encore-page.active{display:block}
+.encore-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 22px;border-bottom:1px solid var(--rule);font-size:13.5px;color:var(--body)}
+.encore-head p{margin:0} .encore-head b{color:var(--ink)}
+.encore{display:grid;grid-template-columns:230px minmax(0,1fr)}
+.filters{padding:20px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:14px;font-size:13.5px}
+.filters label,.flabel{display:block;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.filters select,.filters input{width:100%;background:var(--panel-2);color:var(--ink);border:1px solid var(--rule-2);padding:8px;font:inherit}
+.grid4{display:grid;grid-template-columns:1.25fr 1fr;gap:1px;background:var(--rule)}
+.cell{background:var(--stage);padding:16px 18px;position:relative;min-width:0}
+.cell h3{margin:0;font:600 14px var(--sans)}
+.cell.context{background:var(--panel);outline:1.5px dashed rgba(255,255,255,.22);outline-offset:-10px}
+.fixed-badge{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule-2);padding:3px 8px;margin:6px 0 4px}
+.medians{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
+.median{border:1px solid var(--rule-2);padding:9px 14px;cursor:pointer;background:transparent;color:inherit;text-align:left;display:flex;flex-direction:column}
+.median.on{border-color:var(--ink);background:rgba(255,255,255,.05)}
+.median .lbl{font:500 11px/1.25 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.median .v{font:800 30px/1.1 var(--display);margin:2px 0}
+.median .n{font-size:12px;line-height:1.3;color:var(--muted)}
+.map-wrap{position:relative}
+.zoom-ctrls{position:absolute;right:6px;top:6px;display:flex;gap:4px}
+.zoom-ctrls .icon-btn{padding:4px 8px;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#eMap{cursor:grab;touch-action:none}
+/* Laptop and wider: cap each chart so all four panels fit one screen (100vh minus top bar,
+   Encore header and each panel's own titles); charts keep their shape and centre in the panel */
+@media (min-width:1001px){
+  #eMap{max-height:calc(50vh - 140px)}
+  #eStrip{max-height:calc(50vh - 227px)}
+  #eVenue{max-height:calc(50vh - 152px)}
+  #eEcon{max-height:calc(50vh - 186px)}
+}
+.sources{border-top:1px solid var(--rule);padding:10px 22px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+
+/* ---------- 10. Credits ---------- */
+.credits.active{display:block}
+.credits-inner{max-width:1100px;margin:0 auto;padding:36px 22px 60px;display:flex;flex-direction:column;gap:16px}
+.src-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1px;background:var(--rule);margin-top:8px}
+.src-grid article{background:var(--stage);padding:16px 18px}
+.src-grid h3{margin:0 0 4px;font:600 15px var(--sans)}
+.src-meta{margin:0 0 8px;font:12px var(--mono);color:var(--muted)}
+.src-grid p{margin:0 0 10px;color:var(--body);font-size:14px}
+.src-grid a{font:500 12.5px var(--mono)}
+.sub{font:600 16px var(--sans);margin:18px 0 0}
+.prep{margin:0;padding-left:18px;color:var(--body);font-size:14.5px;max-width:90ch}
+.prep li{margin:6px 0}
+.credit-line{color:var(--body);font-size:14px;max-width:90ch;margin:0}
+
+/* ---------- 11. Tooltip and Soundcheck tour ---------- */
+#tip{position:fixed;pointer-events:none;z-index:60;min-width:180px;max-width:270px;padding:10px 12px;opacity:0;transition:opacity .12s;
+  background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--glass-edge);font-size:12.5px;line-height:1.45}
+#tip .t{font:600 14px var(--sans);margin-bottom:4px}
+#tip .r{display:flex;justify-content:space-between;gap:14px;color:#d7d2c9}
+#tip .r b{color:var(--ink);font-weight:600}
+.tour-layer{position:fixed;inset:0;z-index:50;pointer-events:none}
+.spot{position:fixed;border:1.5px solid var(--ink);box-shadow:0 0 0 9999px rgba(6,6,9,.74);transition:all .45s cubic-bezier(.4,0,.2,1)}
+.tour-card{position:fixed;width:320px;padding:16px 18px;pointer-events:auto;transition:all .45s cubic-bezier(.4,0,.2,1);
+  background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--glass-edge)}
+.tour-card h4{margin:6px 0;font:800 24px/1 var(--display);text-transform:uppercase}
+.tour-card p{margin:0 0 12px;font-size:14px;color:var(--body)}
+.tour-dots{display:flex;gap:5px;margin-right:auto}
+.tour-dots i{width:18px;height:3px;background:var(--rule-2)}
+.tour-dots i.on{background:var(--ink)}
+.tour-row{display:flex;gap:8px;align-items:center}
+.tour-row .btn{padding:7px 12px}
+
+/* ---------- 12. Responsive and reduced motion ---------- */
+@media (max-width:1000px){
+  /* minmax(0,1fr), not 1fr: lets columns shrink below their content so nothing overflows */
+  .track,.liner{grid-template-columns:minmax(0,1fr)}
+  .vis{border-right:0;border-bottom:1px solid var(--rule)}
+  .liner .recap{border-right:0;border-bottom:1px solid var(--rule)}
+  .encore{grid-template-columns:minmax(0,1fr)}
+  .filters{border-right:0;border-bottom:1px solid var(--rule)}
+  .grid4{grid-template-columns:minmax(0,1fr)}
+  .track-no{font-size:180px}
+  .setlist .track-chip{font-size:11px;padding:6px 7px}
+}
+/* Narrow screens: setlist shows only the track numbers (full names stay in each page's kicker) */
+@media (max-width:900px){
+  .setlist .track-chip{font-size:0;padding:6px 7px}
+  .setlist .track-chip .no{font-size:11px;margin:0}
+  .setlist .track-chip .lock{font-size:9px;margin-left:2px}
+}
+@media (max-width:700px){
+  .land-title{font-size:72px}
+  .land-copy{left:20px;right:20px;top:30px}
+  .lights{opacity:.4;width:100%;right:0}
+  .year-readout{right:20px;bottom:20px}
+  .headline{font-size:32px}
+  .topbar{gap:6px;padding:0 8px}
+  .brand{display:none}
+  .topbar .icon-btn{font-size:11px;padding:6px 7px}
+  .seg{flex-wrap:wrap}
+  .wide-only{display:none}
+  .vis{padding:16px 14px}
+  .text{padding:20px 16px}
+  .liner > div:not(.track-no){padding:22px 16px}
+  .map-ctrls{position:static;margin-top:10px;flex-wrap:wrap}
+  .encore-head{flex-wrap:wrap;padding:10px 14px}
+  .cell{padding:14px 12px}
+  .zoom-ctrls{position:static;margin-bottom:6px;flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0s !important;transition-duration:0s !important}
+}

@@ -1,0 +1,2924 @@
+---
+title: "The Shrinking Stage: Mapping the Contraction of Melbourne's Live Music Venue Network"
+author: "Nanda Kishor Sajeev"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+---
+
+# Setup
+
+This R Markdown document contains the visual exploration and analysis for the
+FIT5147 Data Exploration Project.
+
+Data cleaning, wrangling, matching and data-quality checking were conducted
+in Python. The analysis-ready datasets were exported as CSV files and are
+loaded into R for visual exploration and final visualisations.
+
+```{r setup, message=FALSE, warning=FALSE}
+# Load packages
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+
+
+# Colour-blind-friendly palette for persistence categories
+persistence_colours <- c(
+  "Short-term" = "#0072B2",
+  "Medium-term" = "#E69F00",
+  "Long-term" = "#009E73"
+)
+
+
+# General plotting settings
+theme_set(
+  theme_minimal(base_size = 12)
+)
+
+# Make results reproducible where random operations are used
+set.seed(123)
+```
+
+# Load Analysis-Ready Datasets
+
+The following datasets were prepared during the Python data-wrangling stage.
+
+```{r load-data, message=FALSE, warning=FALSE}
+# Dataset A: Live Music Venues
+df_a <- read.csv(
+  "dataset_A_clean.csv",
+  stringsAsFactors = FALSE
+)
+
+# Dataset C: CLUE Bar, Tavern and Pub Patron Capacity
+df_c <- read.csv(
+  "dataset_C_clean.csv",
+  stringsAsFactors = FALSE
+)
+
+# Matched A-C historical dataset
+df_ac <- read.csv(
+  "dataset_AC_matched_historical.csv",
+  stringsAsFactors = FALSE
+)
+
+# One-row-per-venue analytical dataset
+venue_level <- read.csv(
+  "venue_level.csv",
+  stringsAsFactors = FALSE
+)
+
+# One-row-per-venue area dataset
+venue_area <- read.csv(
+  "venue_area.csv",
+  stringsAsFactors = FALSE
+)
+```
+
+## Check the Imported Data
+
+```{r check-data}
+cat("Dataset A:", nrow(df_a), "rows,", ncol(df_a), "columns\n")
+cat("Dataset C:", nrow(df_c), "rows,", ncol(df_c), "columns\n")
+cat("Matched A-C historical data:", nrow(df_ac), "rows,", ncol(df_ac), "columns\n")
+cat("Venue-level data:", nrow(venue_level), "rows,", ncol(venue_level), "columns\n")
+cat("Venue-area data:", nrow(venue_area), "rows,", ncol(venue_area), "columns\n")
+```
+
+```{r inspect-venue-level}
+str(venue_level)
+```
+
+```{r inspect-venue-area}
+head(venue_area)
+```
+
+# Data Overview
+
+The matched venue-level dataset contains one row per venue and is used as
+the main dataset for venue-level visual exploration.
+
+```{r persistence-summary}
+venue_level %>%
+  count(persistence_category)
+```
+
+```{r area-summary}
+venue_area %>%
+  count(clue_small_area, sort = TRUE)
+```
+
+# Question 1: Spatial and Temporal Resilience
+
+This section explores where live-music-capable venues have persisted over time
+and whether persistence is concentrated in particular areas.
+
+## Persistence by Small Area
+
+```{r q1-area-persistence}
+area_persistence <- venue_area %>%
+  count(clue_small_area, persistence_category) %>%
+  group_by(clue_small_area) %>%
+  mutate(
+    percentage = n / sum(n) * 100
+  ) %>%
+  ungroup()
+
+area_order <- venue_area %>%
+  count(clue_small_area, sort = TRUE) %>%
+  pull(clue_small_area)
+
+area_persistence$clue_small_area <- factor(
+  area_persistence$clue_small_area,
+  levels = rev(area_order)
+)
+
+ggplot(
+  area_persistence,
+  aes(
+    x = clue_small_area,
+    y = percentage,
+    fill = persistence_category
+  )
+) +
+  geom_col() +
+  coord_flip() +
+  scale_fill_manual(
+    values = persistence_colours
+  ) +
+  labs(
+    title = "Persistence Profile of Matched Venues by Small Area",
+    x = "Small area",
+    y = "Percentage of venues",
+    fill = "Persistence"
+  )
+```
+
+## Spatial Distribution of Matched Venues
+
+```{r q1-spatial}
+ggplot(
+  venue_level,
+  aes(
+    x = lon,
+    y = lat,
+    shape = persistence_category
+  )
+) +
+  geom_point(size = 3, alpha = 0.75) +
+  labs(
+    title = "Spatial Distribution of Matched Venues by Persistence",
+    x = "Longitude",
+    y = "Latitude",
+    shape = "Persistence"
+  )
+```
+
+# Question 2: Venue-Level and Local-Area Characteristics
+
+This section explores whether venue characteristics are associated with
+different levels of persistence.
+
+## Persistence by Venue Type
+
+```{r q2-venue-type}
+venue_type_persistence <- venue_level %>%
+  filter(!is.na(space_type)) %>%
+  count(space_type, persistence_category) %>%
+  group_by(space_type) %>%
+  mutate(
+    percentage = n / sum(n) * 100
+  ) %>%
+  ungroup()
+
+ggplot(
+  venue_type_persistence,
+  aes(
+    x = space_type,
+    y = percentage,
+    fill = persistence_category
+  )
+) +
+  geom_col() +
+  scale_fill_manual(
+    values = persistence_colours
+  ) +
+  labs(
+    title = "Persistence Profile by Venue Type",
+    x = "Venue type",
+    y = "Percentage of venues",
+    fill = "Persistence"
+  )
+```
+
+## Patron Capacity and Persistence
+
+```{r q2-capacity}
+ggplot(
+  venue_level,
+  aes(
+    x = years_recorded,
+    y = mean_capacity
+  )
+) +
+  geom_point(alpha = 0.75, size = 3) +
+  labs(
+    title = "Patron Capacity and Venue Persistence",
+    x = "Number of years recorded",
+    y = "Mean patron capacity"
+  )
+```
+
+# Question 3: Economic and Hospitality-Spending Trends
+
+This section will be completed after the additional datasets required for
+licence turnover, household spending and other relevant economic indicators
+have been wrangled and imported into R.
+
+# Additional / Unexpected Insights
+
+This section will be used for any meaningful patterns discovered during
+visual exploration that do not directly answer the three original questions.
+
+```{r dataset-e}
+# Dataset E - pedestrian activity
+df_e_monthly <- read.csv(
+  "dataset_E_monthly_analysis.csv",
+  stringsAsFactors = FALSE
+)
+
+df_e_monthly_spatial <- read.csv(
+  "dataset_E_monthly_spatial.csv",
+  stringsAsFactors = FALSE
+)
+
+# Convert month to Date
+df_e_monthly$month <- as.Date(df_e_monthly$month)
+df_e_monthly_spatial$month <- as.Date(df_e_monthly_spatial$month)
+
+# Check
+dim(df_e_monthly)
+dim(df_e_monthly_spatial)
+
+head(df_e_monthly)
+```
+
+```{r q1}
+# Q1 Graph 1: Persistence profile by small area
+
+# Use the same area order as Graph 2
+area_persistence$clue_small_area <- factor(
+  area_persistence$clue_small_area,
+  levels = area_counts$clue_small_area
+)
+
+ggplot(
+  area_persistence,
+  aes(
+    x = clue_small_area,
+    y = percentage,
+    fill = persistence_category
+  )
+) +
+  geom_col() +
+  scale_fill_manual(values = persistence_colours) +
+  labs(
+    title = "Persistence Profile of Matched Live Music Venues by Small Area",
+    x = "Small area",
+    y = "Venues (%)",
+    fill = "Persistence"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 35, hjust = 1)
+  )
+```
+
+```{r datasete-graph2}
+# Q1 Graph 2: Number of matched venues by small area
+
+# Q1 Graph 2: Number of matched venues by small area
+
+ggplot(
+  area_counts,
+  aes(x = clue_small_area, y = n)
+) +
+  geom_col() +
+  geom_text(
+    aes(label = n),
+    vjust = -0.3,
+    size = 4
+  ) +
+  scale_y_continuous(
+    limits = c(0, max(area_counts$n) * 1.12),
+    expand = expansion(mult = c(0, 0))
+  ) +
+  labs(
+    title = "Matched Live Music Venues by Small Area",
+    x = "Small area",
+    y = "Number of matched venues"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 35, hjust = 1)
+  )
+```
+
+```{r q3}
+# Q1 Graph 3: Average monthly pedestrian activity over time
+
+pedestrian_trend <- df_e_monthly_spatial %>%
+  group_by(month) %>%
+  summarise(
+    mean_pedestrian_count = mean(
+      monthly_pedestrian_count,
+      na.rm = TRUE
+    ),
+    sensors_recorded = n_distinct(Location_ID),
+    .groups = "drop"
+  )
+
+ggplot(
+  pedestrian_trend,
+  aes(
+    x = month,
+    y = mean_pedestrian_count
+  )
+) +
+  geom_line(linewidth = 1) +
+  labs(
+    title = "Average Monthly Pedestrian Activity Over Time",
+    x = "Month",
+    y = "Average pedestrian count per sensor"
+  ) +
+  theme_minimal(base_size = 12)
+
+# Check how the number of sensors contributing changes over time
+
+pedestrian_trend %>%
+  summarise(
+    minimum_sensors = min(sensors_recorded),
+    maximum_sensors = max(sensors_recorded),
+    average_sensors = mean(sensors_recorded),
+    first_month_sensors = first(sensors_recorded),
+    last_month_sensors = last(sensors_recorded)
+  )
+
+# Show sensor counts by month
+pedestrian_trend %>%
+  select(month, sensors_recorded) %>%
+  print(n = Inf)
+```
+
+```{r code}
+# Check how many sensors are present in every month
+
+sensor_month_counts <- df_e_monthly_spatial %>%
+  group_by(Location_ID) %>%
+  summarise(
+    months_recorded = n_distinct(month),
+    .groups = "drop"
+  )
+
+table(sensor_month_counts$months_recorded)
+
+consistent_sensors <- sensor_month_counts %>%
+  filter(months_recorded == n_distinct(df_e_monthly_spatial$month))
+
+cat(
+  "Number of sensors present in every month:",
+  nrow(consistent_sensors),
+  "\n"
+)
+```
+
+```{r graph-3, fig.width=10, fig.height=6}
+# Q1 Graph 3: Average monthly pedestrian activity using a consistent sensor panel
+
+# Identify sensors that are present in every reliable month
+consistent_sensors <- df_e_monthly_spatial %>%
+  group_by(Location_ID) %>%
+  summarise(
+    months_recorded = n_distinct(month),
+    .groups = "drop"
+  ) %>%
+  filter(
+    months_recorded == n_distinct(df_e_monthly_spatial$month)
+  ) %>%
+  pull(Location_ID)
+
+# Keep only the 52 consistently recorded sensors
+pedestrian_trend <- df_e_monthly_spatial %>%
+  filter(Location_ID %in% consistent_sensors) %>%
+  group_by(month) %>%
+  summarise(
+    mean_pedestrian_count = mean(
+      monthly_pedestrian_count,
+      na.rm = TRUE
+    ),
+    sensors_recorded = n_distinct(Location_ID),
+    .groups = "drop"
+  )
+
+# Create evenly spaced x-axis labels across the full study period
+x_breaks <- seq(
+  as.Date("2024-10-01"),
+  as.Date("2026-08-01"),
+  length.out = 7
+)
+
+# Plot the temporal trend
+ggplot(
+  pedestrian_trend,
+  aes(
+    x = month,
+    y = mean_pedestrian_count
+  )
+) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  scale_x_date(
+    limits = c(
+      as.Date("2024-10-01"),
+      as.Date("2026-08-01")
+    ),
+    breaks = x_breaks,
+    labels = format(x_breaks, "%b %Y")
+  ) +
+  labs(
+    title = "Average Monthly Pedestrian Activity Over Time",
+    x = "Month",
+    y = "Average pedestrian count per sensor"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+```
+
+```{r check-pedestrian-areas}
+# Check the spatial information available in Dataset E
+
+df_e_monthly_spatial %>%
+  select(Location_ID, Sensor_Name, Location) %>%
+  distinct() %>%
+  head(20)
+
+# Number of unique sensor locations
+df_e_monthly_spatial %>%
+  distinct(Location_ID, Sensor_Name, Location) %>%
+  summarise(
+    unique_sensors = n_distinct(Location_ID),
+    unique_coordinates = n_distinct(Location)
+  )
+```
+```{r graph-4, fig.width=10, fig.height=6}
+venue_type_persistence <- venue_level %>%
+  count(venue_group, persistence_category) %>%
+  group_by(venue_group) %>%
+  mutate(
+    percentage = n / sum(n) * 100
+  ) %>%
+  ungroup()
+
+# Order venue types by total number of matched venues
+venue_type_order <- venue_level %>%
+  count(venue_group, name = "total_venues") %>%
+  arrange(desc(total_venues)) %>%
+  pull(venue_group)
+
+# Create labels and apply the ordering directly to the label factor
+venue_type_labels <- venue_level %>%
+  count(venue_group, name = "n") %>%
+  mutate(
+    label = paste0(venue_group, "\n(n = ", n, ")")
+  )
+
+ordered_labels <- venue_type_labels %>%
+  arrange(match(venue_group, venue_type_order)) %>%
+  pull(label)
+
+venue_type_persistence <- venue_type_persistence %>%
+  left_join(
+    venue_type_labels,
+    by = "venue_group"
+  ) %>%
+  mutate(
+    venue_type_label = factor(
+      label,
+      levels = ordered_labels
+    )
+  )
+
+ggplot(
+  venue_type_persistence,
+  aes(
+    x = venue_type_label,
+    y = percentage,
+    fill = persistence_category
+  )
+) +
+  geom_col() +
+  scale_fill_manual(values = persistence_colours) +
+  labs(
+    title = "Persistence Profile of Matched Venues by Venue Type",
+    x = "Venue type",
+    y = "Venues (%)",
+    fill = "Persistence"
+  ) +
+  theme_minimal(base_size = 12)
+```
+```{r graph-5, fig.width=10, fig.height=6}
+# Q2 Graph 5: Patron capacity versus persistence
+
+ggplot(
+  venue_level,
+  aes(
+    x = years_recorded,
+    y = mean_capacity
+  )
+) +
+  geom_point(size = 2.5, alpha = 0.7) +
+  geom_smooth(
+    method = "lm",
+    se = TRUE
+  ) +
+  labs(
+    title = "Patron Capacity and Venue Persistence",
+    x = "Number of years recorded",
+    y = "Mean patron capacity"
+  ) +
+  theme_minimal(base_size = 12)
+```
+```{r q2-statistical-tests}
+# Statistical confirmation for Q2
+
+# 1. Capacity versus persistence
+capacity_test <- cor.test(
+  venue_level$years_recorded,
+  venue_level$mean_capacity,
+  method = "spearman",
+  exact = FALSE
+)
+
+capacity_test
+```
+
+```{r q2-venue-type-test}
+# Q2: Venue type versus persistence category
+
+venue_type_table <- table(
+  venue_level$venue_group,
+  venue_level$persistence_category
+)
+
+venue_type_chisq <- chisq.test(venue_type_table)
+
+venue_type_table
+venue_type_chisq
+```
+
+
+```{r q2-venue-type-fisher}
+# Robustness check for small expected cell counts
+
+venue_type_fisher <- fisher.test(
+  venue_type_table,
+  simulate.p.value = TRUE,
+  B = 10000
+)
+
+venue_type_fisher
+```
+
+# Question 3: dataset b and d
+
+```{r import-q3}
+# Import Q3 analytical dataset
+q3_analysis <- read.csv("q3_analysis.csv")
+
+# Convert dates to Date format
+q3_analysis$previous_snapshot <- as.Date(q3_analysis$previous_snapshot)
+q3_analysis$current_snapshot <- as.Date(q3_analysis$current_snapshot)
+
+# Check the imported data
+str(q3_analysis)
+q3_analysis
+```
+
+```{r q3-statistical-test}
+# Q3: Test the relationship between licence turnover
+# and Victorian hospitality spending
+
+q3_test <- cor.test(
+  q3_analysis$annualised_gross_turnover_pct,
+  q3_analysis$hospitality_spending_change_pct,
+  method = "spearman",
+  exact = FALSE
+)
+
+q3_test
+
+# Test whether licence exits are associated with
+# hospitality spending changes
+q3_exit_test <- cor.test(
+  q3_analysis$annualised_exit_rate_pct,
+  q3_analysis$hospitality_spending_change_pct,
+  method = "spearman",
+  exact = FALSE
+)
+
+q3_exit_test
+```
+
+
+```{r q3-final-test}
+# Q3: Final statistical tests using comparable annualised measures
+
+# Make sure all analysis variables are numeric
+q3_analysis$interval_months <- as.numeric(q3_analysis$interval_months)
+q3_analysis$annualised_gross_turnover_pct <- as.numeric(
+  q3_analysis$annualised_gross_turnover_pct
+)
+q3_analysis$annualised_exit_rate_pct <- as.numeric(
+  q3_analysis$annualised_exit_rate_pct
+)
+q3_analysis$previous_spending_millions <- as.numeric(
+  q3_analysis$previous_spending_millions
+)
+q3_analysis$hospitality_spending_millions <- as.numeric(
+  q3_analysis$hospitality_spending_millions
+)
+
+# Annualised hospitality spending growth
+q3_analysis$annualised_hospitality_spending_change_pct <- (
+  (
+    q3_analysis$hospitality_spending_millions /
+    q3_analysis$previous_spending_millions
+  ) ^
+    (12 / q3_analysis$interval_months) - 1
+) * 100
+
+# Test 1: gross licence turnover vs hospitality spending growth
+q3_gross_test <- cor.test(
+  q3_analysis$annualised_gross_turnover_pct,
+  q3_analysis$annualised_hospitality_spending_change_pct,
+  method = "spearman",
+  exact = FALSE
+)
+
+# Test 2: licence exit rate vs hospitality spending growth
+q3_exit_test <- cor.test(
+  q3_analysis$annualised_exit_rate_pct,
+  q3_analysis$annualised_hospitality_spending_change_pct,
+  method = "spearman",
+  exact = FALSE
+)
+
+# Display the values used in the analysis
+q3_analysis[
+  c(
+    "previous_snapshot",
+    "current_snapshot",
+    "annualised_gross_turnover_pct",
+    "annualised_exit_rate_pct",
+    "annualised_hospitality_spending_change_pct"
+  )
+]
+
+cat("\n--- Gross turnover vs hospitality spending growth ---\n")
+q3_gross_test
+
+cat("\n--- Exit rate vs hospitality spending growth ---\n")
+q3_exit_test
+```
+
+
+```{r graph-q3, fig.width=10, fig.height=6}
+# Q3 Graph: Hospitality spending growth and licence turnover
+
+library(ggplot2)
+library(ggrepel)
+
+q3_analysis$interval_label <- paste0(
+  format(q3_analysis$previous_snapshot, "%b %Y"),
+  " – ",
+  format(q3_analysis$current_snapshot, "%b %Y")
+)
+
+ggplot(
+  q3_analysis,
+  aes(
+    x = annualised_hospitality_spending_change_pct,
+    y = annualised_gross_turnover_pct
+  )
+) +
+  geom_point(
+    size = 3,
+    alpha = 0.8
+  ) +
+  geom_smooth(
+    method = "lm",
+    se = TRUE
+  ) +
+  geom_text_repel(
+    aes(label = interval_label),
+    size = 3.5,
+    box.padding = 0.8,
+    point.padding = 0.6,
+    force = 2,
+    min.segment.length = 0,
+    max.overlaps = Inf,
+    direction = "both"
+  ) +
+  scale_x_continuous(
+    expand = expansion(mult = c(0.12, 0.12))
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0.10, 0.12))
+  ) +
+  labs(
+    title = "Hospitality Spending Growth and Liquor-Licence Turnover",
+    x = "Annualised hospitality spending growth (%)",
+    y = "Annualised gross licence turnover (%)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.margin = margin(15, 30, 15, 30)
+  )
+```
+
+
+```{r graph-q3, fig.width=10, fig.height=6}
+# Q3 Graph: Hospitality spending growth and licence turnover
+
+library(ggplot2)
+library(ggrepel)
+
+q3_analysis$interval_label <- paste0(
+  format(q3_analysis$previous_snapshot, "%b %Y"),
+  " – ",
+  format(q3_analysis$current_snapshot, "%b %Y")
+)
+
+ggplot(
+  q3_analysis,
+  aes(
+    x = annualised_hospitality_spending_change_pct,
+    y = annualised_gross_turnover_pct
+  )
+) +
+  geom_point(
+    size = 3,
+    alpha = 0.8
+  ) +
+  geom_smooth(
+    method = "lm",
+    se = FALSE
+  ) +
+  geom_text_repel(
+    aes(label = interval_label),
+    size = 3.5,
+    box.padding = 0.8,
+    point.padding = 0.6,
+    force = 2,
+    min.segment.length = 0,
+    max.overlaps = Inf,
+    direction = "both"
+  ) +
+  scale_x_continuous(
+    expand = expansion(mult = c(0.12, 0.12))
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0.10, 0.12))
+  ) +
+  labs(
+    title = "Hospitality Spending Growth and Liquor-Licence Turnover",
+    x = "Annualised hospitality spending growth (%)",
+    y = "Annualised gross licence turnover (%)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.margin = margin(15, 30, 15, 30)
+  )
+```
+
+
+```{r q3-final-graphs, fig.width=10, fig.height=6}
+# Q3 Final Visualisations
+# Dataset B: Victorian liquor-licence turnover
+# Dataset D: Victorian hospitality spending
+
+library(ggplot2)
+library(ggrepel)
+
+# Create interval labels
+q3_analysis$interval_label <- paste0(
+  format(q3_analysis$previous_snapshot, "%b %Y"),
+  " – ",
+  format(q3_analysis$current_snapshot, "%b %Y")
+)
+
+# ---------------------------------------------------------
+# Graph 6: Hospitality spending growth vs gross turnover
+# ---------------------------------------------------------
+
+graph_6 <- ggplot(
+  q3_analysis,
+  aes(
+    x = annualised_hospitality_spending_change_pct,
+    y = annualised_gross_turnover_pct
+  )
+) +
+  geom_point(
+    size = 3,
+    alpha = 0.8
+  ) +
+  geom_smooth(
+    method = "lm",
+    se = FALSE
+  ) +
+  geom_text_repel(
+    aes(label = interval_label),
+    size = 3.5,
+    box.padding = 0.8,
+    point.padding = 0.6,
+    force = 2,
+    min.segment.length = 0,
+    max.overlaps = Inf,
+    direction = "both"
+  ) +
+  scale_x_continuous(
+    expand = expansion(mult = c(0.12, 0.12))
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0.10, 0.12))
+  ) +
+  labs(
+    title = "Hospitality Spending Growth and Liquor-Licence Turnover",
+    x = "Annualised hospitality spending growth (%)",
+    y = "Annualised gross licence turnover (%)",
+    caption = "Spearman's ρ = 0.893, p = 0.0068; n = 7 intervals."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.margin = margin(15, 30, 15, 30),
+    plot.caption = element_text(hjust = 0)
+  )
+
+graph_6
+
+# Save Graph 6
+ggsave(
+  "Q3_Graph_6_Gross_Turnover_vs_Hospitality_Spending.png",
+  plot = graph_6,
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+# ---------------------------------------------------------
+# Graph 7: Hospitality spending growth vs exit rate
+# ---------------------------------------------------------
+
+graph_7 <- ggplot(
+  q3_analysis,
+  aes(
+    x = annualised_hospitality_spending_change_pct,
+    y = annualised_exit_rate_pct
+  )
+) +
+  geom_point(
+    size = 3,
+    alpha = 0.8
+  ) +
+  geom_smooth(
+    method = "lm",
+    se = FALSE
+  ) +
+  geom_text_repel(
+    aes(label = interval_label),
+    size = 3.5,
+    box.padding = 0.8,
+    point.padding = 0.6,
+    force = 2,
+    min.segment.length = 0,
+    max.overlaps = Inf,
+    direction = "both"
+  ) +
+  scale_x_continuous(
+    expand = expansion(mult = c(0.12, 0.12))
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0.10, 0.12))
+  ) +
+  labs(
+    title = "Hospitality Spending Growth and Liquor-Licence Exits",
+    x = "Annualised hospitality spending growth (%)",
+    y = "Annualised licence exit rate (%)",
+    caption = "Spearman's ρ = 0.857, p = 0.0137; n = 7 intervals."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.margin = margin(15, 30, 15, 30),
+    plot.caption = element_text(hjust = 0)
+  )
+
+graph_7
+
+# Save Graph 7
+ggsave(
+  "Q3_Graph_7_Exit_Rate_vs_Hospitality_Spending.png",
+  plot = graph_7,
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+cat("\nQ3 graphs saved successfully as PNG files.")
+```
+
+```{r q3-sensitivity}
+# Q3 sensitivity analysis:
+# Check whether the relationship remains when the
+# extreme Jan 2022–Jul 2022 reopening interval is excluded.
+
+# Identify the Jan 2022–Jul 2022 interval
+reopening_interval <- q3_analysis$previous_snapshot == as.Date("2022-01-01") &
+  q3_analysis$current_snapshot == as.Date("2022-07-01")
+
+# Spearman correlation using all 7 intervals
+q3_gross_all <- cor.test(
+  q3_analysis$annualised_gross_turnover_pct,
+  q3_analysis$annualised_hospitality_spending_change_pct,
+  method = "spearman",
+  exact = FALSE
+)
+
+q3_exit_all <- cor.test(
+  q3_analysis$annualised_exit_rate_pct,
+  q3_analysis$annualised_hospitality_spending_change_pct,
+  method = "spearman",
+  exact = FALSE
+)
+
+# Spearman correlation after excluding the Jan–Jul 2022 interval
+q3_gross_sensitivity <- cor.test(
+  q3_analysis$annualised_gross_turnover_pct[!reopening_interval],
+  q3_analysis$annualised_hospitality_spending_change_pct[!reopening_interval],
+  method = "spearman",
+  exact = FALSE
+)
+
+q3_exit_sensitivity <- cor.test(
+  q3_analysis$annualised_exit_rate_pct[!reopening_interval],
+  q3_analysis$annualised_hospitality_spending_change_pct[!reopening_interval],
+  method = "spearman",
+  exact = FALSE
+)
+
+cat("=== ALL 7 INTERVALS ===\n")
+cat("\nGross turnover vs spending:\n")
+q3_gross_all
+
+cat("\nExit rate vs spending:\n")
+q3_exit_all
+
+cat("\n=== EXCLUDING JAN 2022–JUL 2022 ===\n")
+cat("\nGross turnover vs spending:\n")
+q3_gross_sensitivity
+
+cat("\nExit rate vs spending:\n")
+q3_exit_sensitivity
+```
+
+```{r graph-6, fig.width=10, fig.height=6}
+q3_venue_category_summary <- read.csv(
+  "q3_venue_category_summary.csv",
+  stringsAsFactors = FALSE
+)
+
+q3_venue_category_summary$category <- factor(
+  q3_venue_category_summary$category,
+  levels = q3_venue_category_summary$category[
+    order(q3_venue_category_summary$mean_gross_turnover)
+  ]
+)
+
+ggplot(
+  q3_venue_category_summary,
+  aes(
+    x = mean_gross_turnover,
+    y = category
+  )
+) +
+  geom_col(fill = "#2F5597") +
+  geom_text(
+    aes(
+      label = sprintf("%.2f%%", mean_gross_turnover)
+    ),
+    hjust = -0.15,
+    size = 4
+  ) +
+  scale_x_continuous(
+    expand = expansion(mult = c(0, 0.08))
+  ) +
+  labs(
+    title = "Average Licence Turnover by Venue-Oriented Licence Category",
+    x = "Mean annualised gross turnover (%)",
+    y = "Licence category"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+```{r q1-area-analysis}
+# Q1: Test whether persistence differs by small area
+
+# Check the number of venues in each small area
+venue_area %>%
+  count(clue_small_area, sort = TRUE)
+
+# Descriptive persistence statistics by small area
+area_persistence_summary <- venue_area %>%
+  group_by(clue_small_area) %>%
+  summarise(
+    n = n(),
+    mean_years = mean(years_recorded, na.rm = TRUE),
+    median_years = median(years_recorded, na.rm = TRUE),
+    sd_years = sd(years_recorded, na.rm = TRUE),
+    min_years = min(years_recorded, na.rm = TRUE),
+    max_years = max(years_recorded, na.rm = TRUE),
+    persistent_n = sum(
+      persistence_category %in% c("Medium-term", "Long-term"),
+      na.rm = TRUE
+    ),
+    persistent_pct = persistent_n / n * 100,
+    .groups = "drop"
+  ) %>%
+  arrange(desc(median_years))
+
+print(area_persistence_summary)
+
+# Kruskal-Wallis test
+area_kruskal <- kruskal.test(
+  years_recorded ~ clue_small_area,
+  data = venue_area
+)
+
+area_kruskal
+```
+
+```{r q1-cbd-analysis}
+# Q1: CBD versus non-CBD persistence
+
+venue_area_cbd <- venue_area %>%
+  mutate(
+    area_group = ifelse(
+      clue_small_area == "Melbourne (CBD)",
+      "CBD",
+      "Non-CBD"
+    )
+  )
+
+# Descriptive statistics
+cbd_summary <- venue_area_cbd %>%
+  group_by(area_group) %>%
+  summarise(
+    n = n(),
+    mean_years = mean(years_recorded, na.rm = TRUE),
+    median_years = median(years_recorded, na.rm = TRUE),
+    sd_years = sd(years_recorded, na.rm = TRUE),
+    min_years = min(years_recorded, na.rm = TRUE),
+    max_years = max(years_recorded, na.rm = TRUE),
+    persistent_n = sum(
+      persistence_category %in% c("Medium-term", "Long-term"),
+      na.rm = TRUE
+    ),
+    persistent_pct = persistent_n / n * 100,
+    .groups = "drop"
+  )
+
+cbd_summary
+
+# Wilcoxon rank-sum test
+cbd_wilcox <- wilcox.test(
+  years_recorded ~ area_group,
+  data = venue_area_cbd,
+  exact = FALSE
+)
+
+cbd_wilcox
+
+# Persistence category comparison
+cbd_persistence_table <- table(
+  venue_area_cbd$area_group,
+  venue_area_cbd$persistence_category
+)
+
+cbd_persistence_table
+
+# Fisher's exact test
+cbd_fisher <- fisher.test(cbd_persistence_table)
+
+cbd_fisher
+```
+
+
+```{r q1-cbd-visual, fig.width=8, fig.height=6}
+# Q1: CBD versus non-CBD persistence
+
+ggplot(
+  venue_area_cbd,
+  aes(
+    x = area_group,
+    y = years_recorded,
+    colour = area_group
+  )
+) +
+  geom_boxplot(
+    width = 0.45,
+    outlier.shape = NA,
+    fill = NA,
+    linewidth = 0.8
+  ) +
+  geom_jitter(
+    width = 0.12,
+    height = 0,
+    alpha = 0.6,
+    size = 2
+  ) +
+  scale_colour_manual(
+    values = c(
+      "CBD" = "#0072B2",
+      "Non-CBD" = "#E69F00"
+    )
+  ) +
+  labs(
+    title = "Persistence Duration of Matched Venues: CBD vs Non-CBD",
+    x = "Area",
+    y = "Years recorded in CLUE (2002–2024)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = "none"
+  )
+```
+
+
+```{r q1-rent-analysis, fig.width=10, fig.height=6}
+library(readxl)
+library(dplyr)
+library(stringr)
+library(ggplot2)
+
+# ------------------------------------------------------------
+# 1. Extract suburb/locality from Dataset A venue addresses
+# ------------------------------------------------------------
+
+venue_rent <- venue_level %>%
+  mutate(
+    address_upper = str_to_upper(venue_address),
+
+    rent_area = case_when(
+      str_detect(address_upper, "DOCKLANDS") ~ "Docklands",
+      str_detect(address_upper, "SOUTHBANK") ~ "Southbank",
+      str_detect(address_upper, "NORTH MELBOURNE") |
+        str_detect(address_upper, "WEST MELBOURNE") ~
+        "North Melbourne-West Melbourne",
+      str_detect(address_upper, "CARLTON") |
+        str_detect(address_upper, "PARKVILLE") ~
+        "Carlton-Parkville",
+      str_detect(address_upper, "MELBOURNE") ~
+        "CBD-St Kilda Rd",
+      TRUE ~ NA_character_
+    )
+  )
+
+# ------------------------------------------------------------
+# 2. Read All Properties rental sheet
+# ------------------------------------------------------------
+
+rent_raw <- read_excel(
+  "Moving annual median rent by suburb and town - September quarter 2025.xlsx",
+  sheet = "All properties",
+  col_names = FALSE
+)
+
+# Rental geography is column 2.
+# September 2025 median is column 208 (Count/Median pairs).
+# September 2019 median is column 160.
+
+rent_lookup <- rent_raw %>%
+  transmute(
+    rent_area = as.character(...2),
+    rent_2019 = suppressWarnings(as.numeric(...160)),
+    rent_2025 = suppressWarnings(as.numeric(...208))
+  ) %>%
+  filter(
+    rent_area %in% c(
+      "Carlton-Parkville",
+      "CBD-St Kilda Rd",
+      "Docklands",
+      "North Melbourne-West Melbourne",
+      "Southbank"
+    )
+  ) %>%
+  mutate(
+    rent_change_dollars = rent_2025 - rent_2019,
+    rent_change_percent =
+      (rent_2025 - rent_2019) / rent_2019 * 100
+  )
+
+# ------------------------------------------------------------
+# 3. Attach rental pressure to each matched venue
+# ------------------------------------------------------------
+
+venue_rent <- venue_rent %>%
+  left_join(
+    rent_lookup,
+    by = "rent_area"
+  )
+
+# ------------------------------------------------------------
+# 4. Check the mapping BEFORE interpreting it
+# ------------------------------------------------------------
+
+cat("\nVENUE → RENTAL GEOGRAPHY MAPPING\n")
+print(
+  venue_rent %>%
+    count(rent_area, sort = TRUE)
+)
+
+cat("\nUNMATCHED VENUES:\n")
+print(
+  venue_rent %>%
+    filter(is.na(rent_area)) %>%
+    select(venue_name, venue_address)
+)
+
+# ------------------------------------------------------------
+# 5. Area-level persistence + rental pressure
+# ------------------------------------------------------------
+
+area_rent_summary <- venue_rent %>%
+  filter(!is.na(rent_change_percent)) %>%
+  group_by(rent_area) %>%
+  summarise(
+    venues = n(),
+    median_years_recorded = median(years_recorded, na.rm = TRUE),
+    mean_years_recorded = mean(years_recorded, na.rm = TRUE),
+    rent_2019 = first(rent_2019),
+    rent_2025 = first(rent_2025),
+    rent_change_percent = first(rent_change_percent),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(venues))
+
+cat("\nAREA-LEVEL RENT + PERSISTENCE RESULTS:\n")
+print(area_rent_summary)
+
+# ------------------------------------------------------------
+# 6. Venue-level association
+# ------------------------------------------------------------
+
+cat("\nSPEARMAN TEST: RENT PRESSURE vs PERSISTENCE\n")
+
+rent_test <- cor.test(
+  venue_rent$rent_change_percent,
+  venue_rent$years_recorded,
+  method = "spearman",
+  exact = FALSE,
+  use = "complete.obs"
+)
+
+print(rent_test)
+
+# ------------------------------------------------------------
+# 7. Main Q1 graph
+# ------------------------------------------------------------
+
+ggplot(
+  area_rent_summary,
+  aes(
+    x = rent_change_percent,
+    y = median_years_recorded
+  )
+) +
+  geom_point(
+    aes(size = venues)
+  ) +
+  geom_text(
+    aes(label = rent_area),
+    vjust = -0.8,
+    size = 3.5
+  ) +
+  labs(
+    title = "Rental Pressure and Venue Persistence by Area",
+    x = "Median rent increase, Sep 2019–Sep 2025 (%)",
+    y = "Median years recorded",
+    size = "Matched venues"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+
+```{r q1-rent-final, fig.width=10, fig.height=6}
+# Area-level rent/persistence test
+rent_area_test <- cor.test(
+  area_rent_summary$rent_change_percent,
+  area_rent_summary$median_years_recorded,
+  method = "spearman",
+  exact = TRUE
+)
+
+print(rent_area_test)
+
+# Final Q1 rent graph
+ggplot(
+  area_rent_summary,
+  aes(
+    x = rent_change_percent,
+    y = median_years_recorded
+  )
+) +
+  geom_point(size = 4) +
+  geom_text(
+    aes(label = rent_area),
+    vjust = -0.8,
+    size = 3.8
+  ) +
+  geom_smooth(
+    method = "lm",
+    se = FALSE,
+    linewidth = 0.8
+  ) +
+  labs(
+    title = "Rental Pressure and Venue Persistence by Area",
+    x = "Median rent increase, Sep 2019–Sep 2025 (%)",
+    y = "Median years recorded"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+
+#redo q2
+
+```{r q2-licence-matching-1}
+library(readxl)
+library(dplyr)
+library(stringr)
+
+# ------------------------------------------------------------
+# 1. Load the latest liquor-licence register
+# ------------------------------------------------------------
+
+licence_latest <- read_excel(
+  "Current_Victorian_Licences_By_Location-30-April-2026.xlsx",
+  skip = 3
+)
+
+# Check the actual column names
+print(names(licence_latest))
+
+# ------------------------------------------------------------
+# 2. Normalisation function
+# ------------------------------------------------------------
+
+normalise_text <- function(x) {
+  x %>%
+    str_to_upper() %>%
+    str_replace_all("&", " AND ") %>%
+    str_replace_all("[^A-Z0-9 ]", " ") %>%
+    str_squish()
+}
+
+# ------------------------------------------------------------
+# 3. Prepare venue-level data
+# ------------------------------------------------------------
+
+venues_q2 <- venue_level %>%
+  mutate(
+    venue_name_norm = normalise_text(venue_name),
+    venue_address_norm = normalise_text(venue_address),
+    venue_postcode = str_extract(venue_address, "\\b\\d{4}\\b")
+  )
+
+# ------------------------------------------------------------
+# 4. Prepare Dataset B
+# ------------------------------------------------------------
+
+licence_q2 <- licence_latest %>%
+  mutate(
+    trading_as_norm = normalise_text(`Trading As`),
+    address_norm = normalise_text(Address),
+    licence_postcode = as.character(Postcode)
+  ) %>%
+  select(
+    `Licence Num`,
+    `Trading As`,
+    trading_as_norm,
+    Address,
+    address_norm,
+    Suburb,
+    Postcode,
+    Latitude,
+    Longitude,
+    Category,
+    Council,
+    Region
+  )
+
+# ------------------------------------------------------------
+# 5. Count exact normalised-name matches
+# ------------------------------------------------------------
+
+name_counts <- licence_q2 %>%
+  filter(
+    !is.na(trading_as_norm),
+    trading_as_norm != ""
+  ) %>%
+  count(
+    trading_as_norm,
+    name = "licence_name_matches"
+  )
+
+venues_q2 <- venues_q2 %>%
+  left_join(
+    name_counts,
+    by = c("venue_name_norm" = "trading_as_norm")
+  ) %>%
+  mutate(
+    licence_name_matches = coalesce(
+      licence_name_matches,
+      0L
+    )
+  )
+
+# ------------------------------------------------------------
+# 6. Candidate licence records by exact normalised name
+# ------------------------------------------------------------
+
+candidate_matches <- venues_q2 %>%
+  inner_join(
+    licence_q2,
+    by = c(
+      "venue_name_norm" = "trading_as_norm"
+    )
+  )
+
+# ------------------------------------------------------------
+# 7. Resolve duplicate names using postcode
+# ------------------------------------------------------------
+
+candidate_matches <- candidate_matches %>%
+  mutate(
+    postcode_match =
+      !is.na(venue_postcode) &
+      !is.na(Postcode) &
+      venue_postcode == as.character(Postcode)
+  )
+
+resolved_matches <- candidate_matches %>%
+  group_by(venue_name, venue_address) %>%
+  summarise(
+    name_candidates = n(),
+    postcode_candidates = sum(postcode_match, na.rm = TRUE),
+    postcode_match = any(postcode_match, na.rm = TRUE),
+    candidate_licence_numbers =
+      paste(unique(`Licence Num`), collapse = ", "),
+    candidate_trading_as =
+      paste(unique(`Trading As`), collapse = " | "),
+    candidate_addresses =
+      paste(unique(Address), collapse = " | "),
+    .groups = "drop"
+  )
+
+# ------------------------------------------------------------
+# 8. Classify the 92 venues
+# ------------------------------------------------------------
+
+q2_match_status <- venues_q2 %>%
+  left_join(
+    resolved_matches,
+    by = c(
+      "venue_name",
+      "venue_address"
+    )
+  ) %>%
+  mutate(
+    match_status = case_when(
+
+      is.na(name_candidates) ~
+        "No match",
+
+      name_candidates == 1 &
+        postcode_match ~
+        "Unique name + postcode match",
+
+      name_candidates == 1 &
+        !postcode_match ~
+        "Unique name match",
+
+      name_candidates > 1 &
+        postcode_match &
+        postcode_candidates == 1 ~
+        "Resolved by postcode",
+
+      name_candidates > 1 ~
+        "Ambiguous name match",
+
+      TRUE ~
+        "Review"
+    )
+  )
+
+# ------------------------------------------------------------
+# 9. Overall result
+# ------------------------------------------------------------
+
+cat("\nQ2 LICENCE MATCHING RESULTS\n\n")
+
+print(
+  q2_match_status %>%
+    count(match_status, sort = TRUE)
+)
+
+# ------------------------------------------------------------
+# 10. Show ambiguous matches
+# ------------------------------------------------------------
+
+cat("\nAMBIGUOUS MATCHES:\n\n")
+
+print(
+  q2_match_status %>%
+    filter(match_status == "Ambiguous name match") %>%
+    select(
+      venue_name,
+      venue_address,
+      candidate_licence_numbers,
+      candidate_trading_as,
+      candidate_addresses
+    )
+)
+
+# ------------------------------------------------------------
+# 11. Show unmatched venues
+# ------------------------------------------------------------
+
+cat("\nUNMATCHED VENUES:\n\n")
+
+print(
+  q2_match_status %>%
+    filter(match_status == "No match") %>%
+    select(
+      venue_name,
+      venue_address,
+      venue_group,
+      years_recorded,
+      last_year
+    )
+)
+```
+
+
+##  the snapshots 
+
+```{r q2-updatin}
+library(readxl)
+library(dplyr)
+library(stringr)
+library(tidyr)
+library(purrr)
+
+# ------------------------------------------------------------
+# 1. Find the 8 historical licence snapshot files
+# ------------------------------------------------------------
+
+snapshot_dir <- "dataset_B_snapshots"
+
+licence_files <- list.files(
+  snapshot_dir,
+  pattern = "^B_\\d{4}-\\d{2}\\.xlsx$",
+  full.names = TRUE
+)
+
+licence_files <- sort(licence_files)
+
+cat("LICENCE SNAPSHOT FILES FOUND:\n")
+print(basename(licence_files))
+cat("\nNumber of files:", length(licence_files), "\n")
+
+
+# ------------------------------------------------------------
+# 2. Function to load each licence snapshot
+# ------------------------------------------------------------
+
+load_licence_snapshot <- function(file_path) {
+  
+  raw <- read_excel(
+    file_path,
+    sheet = 1,
+    col_names = FALSE
+  )
+  
+  # Find the row containing "Licence Num"
+  header_row <- which(
+    apply(
+      raw,
+      1,
+      function(x) any(str_trim(as.character(x)) == "Licence Num",
+                      na.rm = TRUE)
+    )
+  )[1]
+  
+  if (is.na(header_row)) {
+    stop(paste("Could not find Licence Num header in:", file_path))
+  }
+  
+  # Re-read using the correct header row
+  df <- read_excel(
+    file_path,
+    sheet = 1,
+    skip = header_row - 1
+  )
+  
+  # Standardise column names
+  names(df) <- str_trim(names(df))
+  
+  # Add snapshot date from filename
+  snapshot <- str_extract(
+    basename(file_path),
+    "\\d{4}-\\d{2}"
+  )
+  
+  df %>%
+    mutate(
+      snapshot = snapshot,
+      snapshot_date = as.Date(paste0(snapshot, "-01"))
+    )
+}
+
+
+# ------------------------------------------------------------
+# 3. Load all 8 snapshots
+# ------------------------------------------------------------
+
+licence_snapshots <- map_dfr(
+  licence_files,
+  load_licence_snapshot
+)
+
+cat("\nCOMBINED LICENCE DATA:\n")
+cat("Rows:", nrow(licence_snapshots), "\n")
+cat("Snapshots:", n_distinct(licence_snapshots$snapshot), "\n")
+
+print(
+  licence_snapshots %>%
+    count(snapshot) %>%
+    arrange(snapshot)
+)
+
+
+# ------------------------------------------------------------
+# 4. Normalise venue names
+# ------------------------------------------------------------
+
+normalise_name <- function(x) {
+  x %>%
+    str_to_lower() %>%
+    str_replace_all("&", "and") %>%
+    str_replace_all("[^a-z0-9]", "") %>%
+    str_trim()
+}
+
+
+# ------------------------------------------------------------
+# 5. Prepare venue-level data
+# ------------------------------------------------------------
+
+venue_match <- venue_level %>%
+  mutate(
+    venue_name_norm = normalise_name(venue_name),
+    postcode = str_extract(venue_address, "\\b\\d{4}\\b")
+  )
+
+
+licence_match <- licence_snapshots %>%
+  mutate(
+    trading_name_norm = normalise_name(`Trading As`),
+    postcode = as.character(Postcode)
+  )
+
+
+# ------------------------------------------------------------
+# 6. Match venues to each historical snapshot
+# ------------------------------------------------------------
+
+historical_matches <- venue_match %>%
+  select(
+    venue_name,
+    venue_address,
+    venue_name_norm,
+    postcode
+  ) %>%
+  crossing(
+    snapshot = sort(unique(licence_match$snapshot))
+  ) %>%
+  left_join(
+    licence_match %>%
+      select(
+        snapshot,
+        trading_name_norm,
+        postcode,
+        `Licence Num`,
+        `Trading As`,
+        Address,
+        Category
+      ) %>%
+      distinct(),
+    by = c(
+      "snapshot",
+      "venue_name_norm" = "trading_name_norm",
+      "postcode" = "postcode"
+    )
+  ) %>%
+  mutate(
+    licence_present = !is.na(`Licence Num`)
+  )
+
+
+# ------------------------------------------------------------
+# 7. Summarise presence across snapshots
+# ------------------------------------------------------------
+
+venue_licence_history <- historical_matches %>%
+  group_by(venue_name, venue_address) %>%
+  summarise(
+    snapshots_found = sum(licence_present),
+    first_licence_snapshot = ifelse(
+      snapshots_found > 0,
+      min(snapshot[licence_present]),
+      NA_character_
+    ),
+    last_licence_snapshot = ifelse(
+      snapshots_found > 0,
+      max(snapshot[licence_present]),
+      NA_character_
+    ),
+    .groups = "drop"
+  )
+
+
+# ------------------------------------------------------------
+# 8. Display results
+# ------------------------------------------------------------
+
+cat("\nVENUES FOUND IN AT LEAST ONE LICENCE SNAPSHOT:\n")
+
+print(
+  venue_licence_history %>%
+    count(snapshots_found, name = "venues") %>%
+    arrange(snapshots_found)
+)
+
+
+cat("\nFULL VENUE LICENCE HISTORY:\n")
+
+print(
+  venue_licence_history %>%
+    arrange(desc(snapshots_found), venue_name),
+  n = Inf
+)
+```
+
+```{r idk}
+# Check how many licence rows are being matched per venue per snapshot
+
+licence_match_counts <- historical_matches %>%
+  filter(licence_present) %>%
+  count(
+    venue_name,
+    venue_address,
+    snapshot,
+    name = "licence_matches"
+  )
+
+cat("VENUE-SNAPSHOT MATCH COUNTS:\n")
+
+print(
+  licence_match_counts %>%
+    count(licence_matches, name = "venue_snapshot_combinations") %>%
+    arrange(licence_matches)
+)
+
+cat("\nMaximum licence matches for one venue in one snapshot:",
+    max(licence_match_counts$licence_matches),
+    "\n")
+
+# Collapse to one presence/absence observation per venue per snapshot
+venue_licence_history_fixed <- historical_matches %>%
+  group_by(
+    venue_name,
+    venue_address,
+    snapshot
+  ) %>%
+  summarise(
+    licence_present = any(licence_present),
+    matched_licences = sum(licence_present),
+    .groups = "drop"
+  ) %>%
+  group_by(
+    venue_name,
+    venue_address
+  ) %>%
+  summarise(
+    snapshots_found = sum(licence_present),
+    first_licence_snapshot = ifelse(
+      snapshots_found > 0,
+      min(snapshot[licence_present]),
+      NA_character_
+    ),
+    last_licence_snapshot = ifelse(
+      snapshots_found > 0,
+      max(snapshot[licence_present]),
+      NA_character_
+    ),
+    .groups = "drop"
+  )
+
+cat("\nCORRECTED VENUE LICENCE HISTORY:\n")
+
+print(
+  venue_licence_history_fixed %>%
+    count(snapshots_found, name = "venues") %>%
+    arrange(snapshots_found)
+)
+
+cat("\nTotal venues:", nrow(venue_licence_history_fixed), "\n")
+cat(
+  "Venues matched in at least one snapshot:",
+  sum(venue_licence_history_fixed$snapshots_found > 0),
+  "\n"
+)
+
+cat(
+  "Venues matched in all 8 snapshots:",
+  sum(venue_licence_history_fixed$snapshots_found == 8),
+  "\n"
+)
+
+cat(
+  "Venues matched in zero snapshots:",
+  sum(venue_licence_history_fixed$snapshots_found == 0),
+  "\n"
+)
+```
+
+```{r q2-licence-presence-patterns}
+# Create one row per venue and one column for each licence snapshot
+
+licence_presence_wide <- historical_matches %>%
+  group_by(
+    venue_name,
+    venue_address,
+    snapshot
+  ) %>%
+  summarise(
+    licence_present = any(licence_present),
+    .groups = "drop"
+  ) %>%
+  select(
+    venue_name,
+    venue_address,
+    snapshot,
+    licence_present
+  ) %>%
+  mutate(
+    snapshot = factor(
+      snapshot,
+      levels = sort(unique(snapshot))
+    )
+  ) %>%
+  pivot_wider(
+    names_from = snapshot,
+    values_from = licence_present,
+    values_fill = FALSE
+  )
+
+cat("LICENCE PRESENCE TABLE:\n")
+
+print(
+  licence_presence_wide,
+  n = Inf
+)
+
+# Identify venues with at least one change between consecutive snapshots
+
+snapshot_names <- sort(unique(historical_matches$snapshot))
+
+licence_transitions <- historical_matches %>%
+  group_by(
+    venue_name,
+    venue_address,
+    snapshot
+  ) %>%
+  summarise(
+    licence_present = any(licence_present),
+    .groups = "drop"
+  ) %>%
+  arrange(
+    venue_name,
+    venue_address,
+    snapshot
+  ) %>%
+  group_by(
+    venue_name,
+    venue_address
+  ) %>%
+  mutate(
+    previous_present = lag(licence_present),
+    transition = case_when(
+      is.na(previous_present) ~ NA_character_,
+      previous_present == FALSE & licence_present == TRUE ~ "Reappeared",
+      previous_present == TRUE & licence_present == FALSE ~ "Disappeared",
+      TRUE ~ "No change"
+    )
+  ) %>%
+  ungroup()
+
+cat("\nLICENCE TRANSITIONS:\n")
+
+print(
+  licence_transitions %>%
+    filter(!is.na(transition), transition != "No change") %>%
+    select(
+      venue_name,
+      venue_address,
+      snapshot,
+      previous_present,
+      licence_present,
+      transition
+    ),
+  n = Inf
+)
+
+cat("\nNUMBER OF VENUES WITH DISAPPEARANCES:\n")
+
+print(
+  licence_transitions %>%
+    group_by(venue_name, venue_address) %>%
+    summarise(
+      disappearances = sum(
+        transition == "Disappeared",
+        na.rm = TRUE
+      ),
+      reappearances = sum(
+        transition == "Reappeared",
+        na.rm = TRUE
+      ),
+      .groups = "drop"
+    ) %>%
+    count(
+      disappearances,
+      reappearances,
+      name = "venues"
+    ) %>%
+    arrange(disappearances, reappearances)
+)
+```
+
+```{r q2-licence-exit-analysis, fig.width=10, fig.height=6}
+# Create a licence-exit indicator from the corrected historical matching
+
+licence_exit_summary <- venue_licence_history_fixed %>%
+  mutate(
+    observed_licence_exit = snapshots_found > 0 &
+      snapshots_found < 8
+  )
+
+# Combine with the venue-level characteristics
+
+q2_licence_analysis <- venue_level %>%
+  left_join(
+    licence_exit_summary %>%
+      select(
+        venue_name,
+        venue_address,
+        snapshots_found,
+        first_licence_snapshot,
+        last_licence_snapshot,
+        observed_licence_exit
+      ),
+    by = c("venue_name", "venue_address")
+  )
+
+cat("LICENCE EXIT GROUPS:\n")
+
+print(
+  q2_licence_analysis %>%
+    count(observed_licence_exit, name = "venues")
+  )
+
+cat("\nPERSISTENCE BY LICENCE-EXIT GROUP:\n")
+
+print(
+  q2_licence_analysis %>%
+    group_by(observed_licence_exit) %>%
+    summarise(
+      venues = n(),
+      mean_years = mean(years_recorded, na.rm = TRUE),
+      median_years = median(years_recorded, na.rm = TRUE),
+      mean_capacity = mean(mean_capacity, na.rm = TRUE),
+      median_capacity = median(mean_capacity, na.rm = TRUE),
+      .groups = "drop"
+    )
+)
+
+cat("\nPERSISTENCE CATEGORY BY LICENCE-EXIT GROUP:\n")
+
+print(
+  table(
+    q2_licence_analysis$persistence_category,
+    q2_licence_analysis$observed_licence_exit,
+    useNA = "ifany"
+  )
+)
+
+cat("\nVENUE TYPE BY LICENCE-EXIT GROUP:\n")
+
+print(
+  table(
+    q2_licence_analysis$venue_group,
+    q2_licence_analysis$observed_licence_exit,
+    useNA = "ifany"
+  )
+)
+
+cat("\nRECORDED 2024 BY LICENCE-EXIT GROUP:\n")
+
+print(
+  table(
+    q2_licence_analysis$recorded_2024,
+    q2_licence_analysis$observed_licence_exit,
+    useNA = "ifany"
+  )
+)
+
+# Statistical comparison of persistence duration
+
+wilcox_exit <- wilcox.test(
+  years_recorded ~ observed_licence_exit,
+  data = q2_licence_analysis,
+  exact = FALSE
+)
+
+cat("\nWILCOXON TEST: PERSISTENCE BY LICENCE-EXIT GROUP\n")
+print(wilcox_exit)
+
+# Statistical comparison of capacity
+
+wilcox_capacity_exit <- wilcox.test(
+  mean_capacity ~ observed_licence_exit,
+  data = q2_licence_analysis,
+  exact = FALSE
+)
+
+cat("\nWILCOXON TEST: CAPACITY BY LICENCE-EXIT GROUP\n")
+print(wilcox_capacity_exit)
+```
+
+
+```{r q2-licence-exit-venue-type}
+# Test whether observed licence disappearance differs by venue type
+
+exit_type_table <- table(
+  q2_licence_analysis$venue_group,
+  q2_licence_analysis$observed_licence_exit
+)
+
+cat("VENUE TYPE × OBSERVED LICENCE EXIT:\n")
+print(exit_type_table)
+
+# Expected counts are small, so use Fisher's exact test with simulation
+set.seed(5147)
+
+fisher_exit_type <- fisher.test(
+  exit_type_table,
+  simulate.p.value = TRUE,
+  B = 10000
+)
+
+cat("\nFISHER'S EXACT TEST:\n")
+print(fisher_exit_type)
+```
+
+
+
+#q3 again
+
+```{r q3-repeated-block-audit}
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(stringr)
+
+# ------------------------------------------------------------
+# 1. Create licence sets for each snapshot
+# ------------------------------------------------------------
+
+snapshot_dates <- sort(unique(licence_snapshots$snapshot))
+
+licence_sets <- licence_snapshots %>%
+  filter(!is.na(`Licence Num`)) %>%
+  mutate(
+    snapshot = as.character(snapshot),
+    licence_num = as.character(`Licence Num`)
+  ) %>%
+  group_by(snapshot) %>%
+  summarise(
+    licences = list(unique(licence_num)),
+    .groups = "drop"
+  )
+
+# ------------------------------------------------------------
+# 2. Calculate interval-level gross turnover
+# ------------------------------------------------------------
+
+interval_results <- map_dfr(
+  1:(length(snapshot_dates) - 1),
+  function(i) {
+    
+    d1 <- snapshot_dates[i]
+    d2 <- snapshot_dates[i + 1]
+    
+    old_licences <- licence_sets$licences[
+      licence_sets$snapshot == d1
+    ][[1]]
+    
+    new_licences <- licence_sets$licences[
+      licence_sets$snapshot == d2
+    ][[1]]
+    
+    appeared <- setdiff(new_licences, old_licences)
+    disappeared <- setdiff(old_licences, new_licences)
+    
+    mean_active <- mean(
+      c(length(old_licences), length(new_licences))
+    )
+    
+    tibble(
+      interval = paste(d1, d2, sep = " to "),
+      start_snapshot = d1,
+      end_snapshot = d2,
+      new_licences = length(appeared),
+      disappeared_licences = length(disappeared),
+      gross_turnover = (
+        length(appeared) + length(disappeared)
+      ) / mean_active * 100
+    )
+  }
+)
+
+cat("OVERALL INTERVAL TURNOVER:\n")
+print(interval_results)
+
+# ------------------------------------------------------------
+# 3. Region-level turnover for each interval
+# ------------------------------------------------------------
+
+region_interval <- map_dfr(
+  1:(length(snapshot_dates) - 1),
+  function(i) {
+    
+    d1 <- snapshot_dates[i]
+    d2 <- snapshot_dates[i + 1]
+    
+    old <- licence_snapshots %>%
+      filter(snapshot == d1) %>%
+      mutate(licence_num = as.character(`Licence Num`))
+    
+    new <- licence_snapshots %>%
+      filter(snapshot == d2) %>%
+      mutate(licence_num = as.character(`Licence Num`))
+    
+    appeared <- new %>%
+      filter(!licence_num %in% old$licence_num) %>%
+      count(Region, name = "new_licences")
+    
+    disappeared <- old %>%
+      filter(!licence_num %in% new$licence_num) %>%
+      count(Region, name = "disappeared_licences")
+    
+    active_start <- old %>%
+      count(Region, name = "active_start")
+    
+    active_end <- new %>%
+      count(Region, name = "active_end")
+    
+    full_join(appeared, disappeared, by = "Region") %>%
+      full_join(active_start, by = "Region") %>%
+      full_join(active_end, by = "Region") %>%
+      mutate(
+        interval = paste(d1, d2, sep = " to "),
+        new_licences = replace_na(new_licences, 0),
+        disappeared_licences = replace_na(disappeared_licences, 0),
+        mean_active = (active_start + active_end) / 2,
+        gross_turnover = (
+          new_licences + disappeared_licences
+        ) / mean_active * 100
+      )
+  }
+) %>%
+  filter(
+    !is.na(Region),
+    !tolower(as.character(Region)) %in% c("nan", "na", "")
+  )
+
+cat("\nREGION INTERVAL DATA:\n")
+print(
+  region_interval %>%
+    select(
+      interval,
+      Region,
+      gross_turnover
+    ) %>%
+    arrange(interval, Region),
+  n = Inf
+)
+
+# ------------------------------------------------------------
+# 4. Friedman test for regions
+# ------------------------------------------------------------
+
+region_friedman_data <- region_interval %>%
+  select(interval, Region, gross_turnover) %>%
+  distinct() %>%
+  pivot_wider(
+    names_from = Region,
+    values_from = gross_turnover
+  )
+
+region_friedman_matrix <- region_friedman_data %>%
+  select(-interval) %>%
+  as.matrix()
+
+region_friedman_matrix <- region_friedman_matrix[
+  complete.cases(region_friedman_matrix),
+  ,
+  drop = FALSE
+]
+
+cat("\nREGION FRIEDMAN TEST:\n")
+
+region_friedman <- friedman.test(region_friedman_matrix)
+
+print(region_friedman)
+
+# ------------------------------------------------------------
+# 5. Physical on-premises licence categories
+# ------------------------------------------------------------
+
+physical_categories <- c(
+  "Restaurant/cafe",
+  "On-Premises",
+  "General",
+  "Late night on-premises",
+  "Restricted Club",
+  "Full Club"
+)
+
+# Check actual category names first
+cat("\nCATEGORIES PRESENT IN DATA:\n")
+print(
+  sort(unique(as.character(licence_snapshots$Category)))
+)
+
+# ------------------------------------------------------------
+# 6. Category-level turnover for each interval
+# ------------------------------------------------------------
+
+category_interval <- map_dfr(
+  1:(length(snapshot_dates) - 1),
+  function(i) {
+    
+    d1 <- snapshot_dates[i]
+    d2 <- snapshot_dates[i + 1]
+    
+    old <- licence_snapshots %>%
+      filter(snapshot == d1) %>%
+      mutate(licence_num = as.character(`Licence Num`))
+    
+    new <- licence_snapshots %>%
+      filter(snapshot == d2) %>%
+      mutate(licence_num = as.character(`Licence Num`))
+    
+    appeared <- new %>%
+      filter(!licence_num %in% old$licence_num) %>%
+      count(Category, name = "new_licences")
+    
+    disappeared <- old %>%
+      filter(!licence_num %in% new$licence_num) %>%
+      count(Category, name = "disappeared_licences")
+    
+    active_start <- old %>%
+      count(Category, name = "active_start")
+    
+    active_end <- new %>%
+      count(Category, name = "active_end")
+    
+    full_join(appeared, disappeared, by = "Category") %>%
+      full_join(active_start, by = "Category") %>%
+      full_join(active_end, by = "Category") %>%
+      mutate(
+        interval = paste(d1, d2, sep = " to "),
+        new_licences = replace_na(new_licences, 0),
+        disappeared_licences = replace_na(disappeared_licences, 0),
+        mean_active = (active_start + active_end) / 2,
+        gross_turnover = (
+          new_licences + disappeared_licences
+        ) / mean_active * 100
+      )
+  }
+) %>%
+  filter(
+    Category %in% physical_categories
+  )
+
+cat("\nPHYSICAL CATEGORY INTERVAL DATA:\n")
+
+print(
+  category_interval %>%
+    select(
+      interval,
+      Category,
+      gross_turnover
+    ) %>%
+    arrange(interval, Category),
+  n = Inf
+)
+
+# ------------------------------------------------------------
+# 7. Friedman test for physical categories
+# ------------------------------------------------------------
+
+category_friedman_data <- category_interval %>%
+  select(interval, Category, gross_turnover) %>%
+  distinct() %>%
+  pivot_wider(
+    names_from = Category,
+    values_from = gross_turnover
+  )
+
+category_friedman_matrix <- category_friedman_data %>%
+  select(-interval) %>%
+  as.matrix()
+
+category_friedman_matrix <- category_friedman_matrix[
+  complete.cases(category_friedman_matrix),
+  ,
+  drop = FALSE
+]
+
+cat("\nCATEGORY FRIEDMAN TEST:\n")
+
+category_friedman <- friedman.test(category_friedman_matrix)
+
+print(category_friedman)
+```
+
+
+```{r q3-friedman-posthoc}
+library(dplyr)
+library(tidyr)
+library(purrr)
+
+# ============================================================
+# 1. REGION POST-HOC TESTS
+# ============================================================
+
+# Use the same seven intervals as paired/block observations
+
+region_matrix_df <- region_interval %>%
+  select(interval, Region, gross_turnover) %>%
+  distinct() %>%
+  pivot_wider(
+    names_from = Region,
+    values_from = gross_turnover
+  )
+
+region_names <- setdiff(
+  names(region_matrix_df),
+  "interval"
+)
+
+region_pairs <- combn(
+  region_names,
+  2,
+  simplify = FALSE
+)
+
+region_pairwise <- map_dfr(
+  region_pairs,
+  function(pair) {
+    
+    x <- region_matrix_df[[pair[1]]]
+    y <- region_matrix_df[[pair[2]]]
+    
+    test <- wilcox.test(
+      x,
+      y,
+      paired = TRUE,
+      exact = FALSE
+    )
+    
+    tibble(
+      region_1 = pair[1],
+      region_2 = pair[2],
+      p_value = test$p.value
+    )
+  }
+) %>%
+  mutate(
+    p_adjusted = p.adjust(
+      p_value,
+      method = "bonferroni"
+    )
+  ) %>%
+  arrange(p_adjusted)
+
+cat("REGION FRIEDMAN TEST:\n")
+print(region_friedman)
+
+cat("\nREGION PAIRWISE PAIRED WILCOXON TESTS:\n")
+print(
+  region_pairwise,
+  n = Inf
+)
+
+cat("\nSIGNIFICANT REGION PAIRS AFTER BONFERRONI:\n")
+print(
+  region_pairwise %>%
+    filter(p_adjusted < 0.05),
+  n = Inf
+)
+
+
+# ============================================================
+# 2. FIXED PHYSICAL LICENCE CATEGORIES
+# ============================================================
+
+physical_categories <- c(
+  "Restaurant and cafe Licence",
+  "On-Premises Licence",
+  "General Licence",
+  "Late night (on-premises) Licence",
+  "Restricted Club Licence",
+  "Full Club Licence"
+)
+
+# ============================================================
+# 3. CATEGORY-LEVEL TURNOVER
+# ============================================================
+
+category_interval <- map_dfr(
+  1:(length(snapshot_dates) - 1),
+  function(i) {
+    
+    d1 <- snapshot_dates[i]
+    d2 <- snapshot_dates[i + 1]
+    
+    old <- licence_snapshots %>%
+      filter(snapshot == d1) %>%
+      mutate(
+        licence_num = as.character(`Licence Num`)
+      )
+    
+    new <- licence_snapshots %>%
+      filter(snapshot == d2) %>%
+      mutate(
+        licence_num = as.character(`Licence Num`)
+      )
+    
+    appeared <- new %>%
+      filter(!licence_num %in% old$licence_num) %>%
+      count(Category, name = "new_licences")
+    
+    disappeared <- old %>%
+      filter(!licence_num %in% new$licence_num) %>%
+      count(Category, name = "disappeared_licences")
+    
+    active_start <- old %>%
+      count(Category, name = "active_start")
+    
+    active_end <- new %>%
+      count(Category, name = "active_end")
+    
+    full_join(
+      appeared,
+      disappeared,
+      by = "Category"
+    ) %>%
+      full_join(
+        active_start,
+        by = "Category"
+      ) %>%
+      full_join(
+        active_end,
+        by = "Category"
+      ) %>%
+      mutate(
+        interval = paste(
+          d1,
+          d2,
+          sep = " to "
+        ),
+        new_licences = replace_na(
+          new_licences,
+          0
+        ),
+        disappeared_licences = replace_na(
+          disappeared_licences,
+          0
+        ),
+        mean_active = (
+          active_start +
+          active_end
+        ) / 2,
+        gross_turnover = (
+          new_licences +
+          disappeared_licences
+        ) / mean_active * 100
+      )
+  }
+) %>%
+  filter(
+    Category %in% physical_categories
+  )
+
+cat("\nPHYSICAL CATEGORY INTERVAL DATA:\n")
+
+print(
+  category_interval %>%
+    select(
+      interval,
+      Category,
+      gross_turnover
+    ) %>%
+    arrange(
+      interval,
+      Category
+    ),
+  n = Inf
+)
+
+
+# ============================================================
+# 4. CATEGORY FRIEDMAN TEST
+# ============================================================
+
+category_friedman_data <- category_interval %>%
+  select(
+    interval,
+    Category,
+    gross_turnover
+  ) %>%
+  distinct() %>%
+  pivot_wider(
+    names_from = Category,
+    values_from = gross_turnover
+  )
+
+category_friedman_matrix <- category_friedman_data %>%
+  select(-interval) %>%
+  as.matrix()
+
+category_friedman_matrix <- category_friedman_matrix[
+  complete.cases(category_friedman_matrix),
+  ,
+  drop = FALSE
+]
+
+cat("\nCATEGORY FRIEDMAN TEST:\n")
+
+category_friedman <- friedman.test(
+  category_friedman_matrix
+)
+
+print(category_friedman)
+
+
+# ============================================================
+# 5. CATEGORY POST-HOC TESTS
+# ============================================================
+
+category_names <- colnames(
+  category_friedman_matrix
+)
+
+category_pairs <- combn(
+  category_names,
+  2,
+  simplify = FALSE
+)
+
+category_pairwise <- map_dfr(
+  category_pairs,
+  function(pair) {
+    
+    x <- category_friedman_matrix[, pair[1]]
+    y <- category_friedman_matrix[, pair[2]]
+    
+    test <- wilcox.test(
+      x,
+      y,
+      paired = TRUE,
+      exact = FALSE
+    )
+    
+    tibble(
+      category_1 = pair[1],
+      category_2 = pair[2],
+      p_value = test$p.value
+    )
+  }
+) %>%
+  mutate(
+    p_adjusted = p.adjust(
+      p_value,
+      method = "bonferroni"
+    )
+  ) %>%
+  arrange(p_adjusted)
+
+cat("\nCATEGORY PAIRWISE PAIRED WILCOXON TESTS:\n")
+
+print(
+  category_pairwise,
+  n = Inf
+)
+
+cat("\nSIGNIFICANT CATEGORY PAIRS AFTER BONFERRONI:\n")
+
+print(
+  category_pairwise %>%
+    filter(p_adjusted < 0.05),
+  n = Inf
+)
+```
+
+```{r figure-7-region-turnover, fig.width=9, fig.height=6}
+library(ggplot2)
+
+region_plot <- data.frame(
+  region = c(
+    "Metro North",
+    "NORTH WEST",
+    "Metro South",
+    "Metro East",
+    "Metro West",
+    "Barwon South-West",
+    "Grampians",
+    "Loddon Mallee",
+    "Gippsland",
+    "Hume"
+  ),
+  mean_turnover = c(
+    9.38,
+    9.33,
+    9.18,
+    8.64,
+    8.39,
+    6.54,
+    6.39,
+    6.00,
+    5.75,
+    5.71
+  )
+)
+
+region_plot$region <- factor(
+  region_plot$region,
+  levels = rev(region_plot$region)
+)
+
+ggplot(region_plot, aes(x = region, y = mean_turnover)) +
+  geom_col(fill = "#0072B2") +
+  geom_text(
+    aes(label = paste0(round(mean_turnover, 2), "%")),
+    hjust = -0.1,
+    size = 3.5
+  ) +
+  coord_flip() +
+  labs(
+    title = "Mean Annualised Gross Licence Turnover by Region",
+    x = "Region",
+    y = "Mean annualised gross licence turnover (%)"
+  ) +
+  expand_limits(y = 10.5) +
+  theme_minimal(base_size = 12)
+
+ggsave(
+  "Figure_7_Region_Turnover.png",
+  width = 9,
+  height = 6,
+  dpi = 300
+)
+```
+
+
+```{r figure-8-category-turnover, fig.width=9, fig.height=5.5}
+library(ggplot2)
+
+category_plot <- data.frame(
+  category = c(
+    "Restaurant and cafe Licence",
+    "On-Premises Licence",
+    "General Licence",
+    "Late night (on-premises) Licence",
+    "Restricted Club Licence",
+    "Full Club Licence"
+  ),
+  mean_turnover = c(
+    7.82,
+    6.62,
+    5.30,
+    4.11,
+    2.38,
+    0.84
+  )
+)
+
+category_plot$category <- factor(
+  category_plot$category,
+  levels = rev(category_plot$category)
+)
+
+ggplot(category_plot, aes(x = category, y = mean_turnover)) +
+  geom_col(fill = "#009E73") +
+  geom_text(
+    aes(label = paste0(round(mean_turnover, 2), "%")),
+    hjust = -0.1,
+    size = 3.5
+  ) +
+  coord_flip() +
+  labs(
+    title = "Mean Annualised Gross Licence Turnover by Licence Category",
+    x = "Licence category",
+    y = "Mean annualised gross licence turnover (%)"
+  ) +
+  expand_limits(y = 8.5) +
+  theme_minimal(base_size = 12)
+
+ggsave(
+  "Figure_8_Licence_Category_Turnover.png",
+  width = 9,
+  height = 5.5,
+  dpi = 300
+)
+```
+
+```{r f}
+venue_level |>
+  dplyr::summarise(
+    rows = dplyr::n(),
+    missing_lon = sum(is.na(lon)),
+    missing_lat = sum(is.na(lat)),
+    min_lon = min(lon, na.rm = TRUE),
+    max_lon = max(lon, na.rm = TRUE),
+    min_lat = min(lat, na.rm = TRUE),
+    max_lat = max(lat, na.rm = TRUE)
+  )
+```
+
+```{r graph-3, fig.width=10, fig.height=7}
+library(sf)
+library(ggplot2)
+
+# Official City of Melbourne CLUE small-area spatial layer
+clue_url <- paste0(
+  "https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets/",
+  "small-areas-for-census-of-land-use-and-employment-clue/exports/geojson"
+)
+
+clue_areas <- st_read(clue_url, quiet = TRUE)
+
+# CLUE areas represented by the 92 matched venues
+relevant_areas <- c(
+  "Melbourne (CBD)",
+  "Southbank",
+  "Carlton",
+  "Docklands",
+  "North Melbourne",
+  "West Melbourne (Residential)"
+)
+
+clue_focus <- clue_areas[
+  clue_areas$featurenam %in% relevant_areas,
+]
+
+# Convert venue coordinates to spatial points
+venue_sf <- st_as_sf(
+  venue_level,
+  coords = c("lon", "lat"),
+  crs = 4326,
+  remove = FALSE
+)
+
+# Use the same projected coordinate system
+clue_focus <- st_transform(clue_focus, 7855)
+venue_sf <- st_transform(venue_sf, 7855)
+
+# Plot
+ggplot() +
+  geom_sf(
+    data = clue_focus,
+    fill = NA,
+    colour = "grey70",
+    linewidth = 0.45
+  ) +
+  geom_sf(
+    data = venue_sf,
+    aes(colour = persistence_category),
+    size = 3.2,
+    alpha = 0.85
+  ) +
+  scale_colour_manual(
+  values = c(
+    "Short-term" = "#0072B2",
+    "Medium-term" = "#E69F00",
+    "Long-term" = "#009E73"
+  )
+) +
+  labs(
+    title = "Spatial Distribution of Matched Live Music Venues",
+    subtitle = "Venue locations within CLUE small areas; colour indicates historical persistence",
+    colour = "Persistence"
+  ) +
+  coord_sf(expand = FALSE) +
+  theme_void() +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 16
+    ),
+    plot.subtitle = element_text(size = 11),
+    legend.position = "right",
+    legend.title = element_text(face = "bold"),
+    plot.margin = margin(10, 10, 10, 10)
+  )
+```
+
+```{r graph-8, fig.width=10, fig.height=6}
+library(dplyr)
+library(ggplot2)
+
+# Summarise the seven observed intervals for each licence category
+category_summary <- q3_category_turnover %>%
+  group_by(category) %>%
+  summarise(
+    mean_turnover = mean(gross_turnover_rate_pct, na.rm = TRUE),
+    min_turnover = min(gross_turnover_rate_pct, na.rm = TRUE),
+    max_turnover = max(gross_turnover_rate_pct, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(mean_turnover) %>%
+  mutate(
+    category = factor(category, levels = category)
+  )
+
+# Plot mean turnover with observed range
+ggplot(category_summary, aes(y = category)) +
+  geom_segment(
+    aes(
+      x = min_turnover,
+      xend = max_turnover,
+      y = category,
+      yend = category
+    ),
+    linewidth = 1.2,
+    colour = "grey65"
+  ) +
+  geom_point(
+    aes(x = mean_turnover),
+    size = 4,
+    colour = "#0072B2"
+  ) +
+  labs(
+    title = "Licence-Category Turnover Across Seven Observed Intervals",
+    subtitle = "Point = mean across seven intervals; line = observed minimum–maximum range",
+    x = "Annualised gross licence turnover (%)",
+    y = "Licence category"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", size = 16),
+    plot.subtitle = element_text(size = 11),
+    axis.title = element_text(face = "bold"),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+```

@@ -1,0 +1,93 @@
+match_name,venue_name,venue_address,space_type,lat,lon,first_year,last_year,years_recorded,observation_span,persistence_ratio,persistence_category,recorded_2024,mean_capacity,latest_capacity,venue_group
+alumbra,Alumbra,"Shed 9, Victoria Harbour, Docklands, 3008",Nightclub,-37.81656881500009,144.94383499834845,2016,2019,4,4,1.0,Short-term,False,690.0,690,Nightclub
+angel music bar,Angel Music Bar,"12 Bourke Street, Melbourne, 3000",Bar,-37.8113496150961,144.97256750232202,2019,2024,4,6,0.6666666666666666,Short-term,True,125.0,125,Bar
+arbory bar and eatery,Arbory Bar and Eatery,"2 Flinders Walk, Melbourne, 3000",Bar,-37.81890972470938,144.96679263372738,2016,2023,8,8,1.0,Medium-term,False,500.0,500,Bar
+bar nacional,Bar Nacional,"Tenancy 47, Ground, 727 Collins Street, Docklands, 3008",Bar,-37.82046725912159,144.94982290293075,2021,2024,4,4,1.0,Short-term,True,75.0,75,Bar
+baroq house,Baroq House,"Gnd & Bmt, 2 Drewery Place, Melbourne, 3000",,-37.81119498448426,144.9640484516178,2005,2024,20,20,1.0,Long-term,True,303.0,303,Missing
+bass lounge,Bass Lounge,"Suite 12, Basement, 108 Bourke Street, Melbourne, 3000",,-37.8121190907495,144.9699347659403,2006,2010,5,5,1.0,Short-term,False,350.0,350,Missing
+belgian beer cafe melbourne,Belgian Beer Cafe Melbourne,"5 Riverside Quay, Southbank, 3006",Bar,-37.82144024332026,144.96446071868732,2013,2024,12,12,1.0,Medium-term,True,638.0,638,Bar
+blue diamond,Blue Diamond,"Level 15, 123 Queen Street, Melbourne, 3000",,-37.8156945346344,144.960819979804,2010,2024,10,15,0.6666666666666666,Medium-term,True,200.0,200,Missing
+bomba tapas bar and rooftop,Bomba Tapas Bar and Rooftop,"Ground & Rooftop, 103 Lonsdale Street, Melbourne, 3000",Bar,-37.81038063462455,144.9692357633733,2015,2024,10,10,1.0,Medium-term,True,145.0,145,Bar
+campari house,Campari House,"21-25 Hardware Lane, Melbourne, 3000",Bar,-37.81406901492111,144.96139208309128,2009,2023,15,15,1.0,Long-term,False,326.0,326,Bar
+capitano,Capitano,"421 Rathdowne Street, Carlton, 3053",Hotel,-37.79645167488737,144.97050823745553,2020,2024,5,5,1.0,Short-term,True,100.0,100,Hotel
+chaise lounge,Chaise Lounge,"Basement, 105 Queen Street, Melbourne, 3000",Nightclub,-37.81607553369085,144.96100472386703,2008,2024,17,17,1.0,Long-term,True,140.0,140,Nightclub
+charlie s bar,Charlie's Bar,"Basement, 67 Hardware Lane, Melbourne, 3000",,-37.81325334536212,144.9610159338816,2007,2024,18,18,1.0,Long-term,True,144.2,165,Missing
+clique bar,Clique Bar,"Level 1, 26 King Street, Melbourne, 3000",Nightclub,-37.81961099011078,144.95739295718033,2010,2023,14,14,1.0,Medium-term,False,222.0,222,Nightclub
+clyde hotel,Clyde Hotel,"377-389 Cardigan Street, Carlton, 3053",Hotel,-37.797284200523016,144.965847915991,2002,2024,23,23,1.0,Long-term,True,239.0,239,Hotel
+co,Co.,"Shop 53, Level 2, 8 Whiteman Street, Southbank, 3006",Nightclub,-37.823635015853306,144.95781296125432,2011,2018,8,8,1.0,Medium-term,False,560.0,560,Nightclub
+cookie,Cookie,"Unit S2, Level 1, 252 Swanston Street, Melbourne, 3000",Bar,-37.812105299613584,144.9651302795867,2004,2024,21,21,1.0,Long-term,True,300.0,300,Bar
+coopers inn,Coopers Inn,"Shop 1, 242 Exhibition Street, Melbourne, 3000",Hotel,-37.809916568560254,144.96975861429243,2002,2024,23,23,1.0,Long-term,True,400.0,400,Hotel
+crown casino,Crown Casino,"8 Whiteman Street, Southbank, 3006",Casino,-37.82248664358092,144.96013363399763,2011,2012,2,2,1.0,Short-term,False,320.0,320,Other
+dan o connell hotel,Dan O'Connell Hotel,"223-227 Canning Street, Carlton, 3053",Hotel,-37.7930358326425,144.9735256623954,2002,2019,18,18,1.0,Long-term,False,464.4,100,Hotel
+disco bar,Disco Bar,"Level 1-4, 167-175 Franklin Street, Melbourne, 3000",Bar,-37.80871596791028,144.95902457942904,2017,2018,2,2,1.0,Short-term,False,200.0,200,Bar
+duke of kent hotel,Duke Of Kent Hotel,"293-299 La Trobe Street, Melbourne, 3000",Venue,-37.81071423194513,144.96049941842946,2002,2015,14,14,1.0,Medium-term,False,194.3,200,Other
+eau de vie,Eau de Vie,"Rear, 88 Flinders Street, Melbourne, 3000",Bar,-37.81602795476901,144.97181318906033,2013,2024,12,12,1.0,Medium-term,True,150.0,150,Bar
+eden bar,Eden Bar,"Level 1, 163-165 Russell Street, Melbourne, 3000",Nightclub,-37.81248788571263,144.9677712185572,2012,2017,6,6,1.0,Short-term,False,350.0,350,Nightclub
+el coco,El Coco,"Ground, 120 King Street, Melbourne, 3000",Nightclub,-37.81726434461992,144.95638356625756,2015,2020,6,6,1.0,Short-term,False,500.0,500,Nightclub
+euro house,Euro House,"Ground, 16-20 Corrs Lane, Melbourne, 3000",Nightclub,-37.81115429522088,144.96821759637908,2022,2024,3,3,1.0,Short-term,True,200.0,200,Nightclub
+exford hotel,Exford Hotel,"199-203 Russell Street, Melbourne, 3000",Hotel,-37.81176295391396,144.96743873754548,2004,2024,21,21,1.0,Long-term,True,300.0,300,Hotel
+fad gallery,Fad Gallery,"Gnd & Flr1, 14 Corrs Lane, Melbourne, 3000",Bar,-37.81123539893844,144.9683349834688,2015,2024,10,10,1.0,Medium-term,True,80.0,80,Bar
+father s office,Father's Office,"249 Little Lonsdale Street, Melbourne, 3000",Bar,-37.81051763850372,144.9646508376141,2012,2024,13,13,1.0,Medium-term,True,367.2,338,Bar
+ferdydurke,Ferdydurke,"Level 1-2, 239 Lonsdale Street, Melbourne, 3000",Bar,-37.81152722554096,144.96535317015017,2012,2023,12,12,1.0,Medium-term,False,100.0,100,Bar
+fiftyfive,Fiftyfive,"Basement, 55 Elizabeth Street, Melbourne, 3000",Bar,-37.81697659904653,144.96422322338523,2016,2024,9,9,1.0,Medium-term,True,88.0,88,Bar
+garden state hotel,Garden State Hotel,"95-101 Flinders Lane, Melbourne, 3000",Hotel,-37.81533364912343,144.97103885657114,2017,2024,8,8,1.0,Medium-term,True,840.0,840,Hotel
+gin palace,Gin Palace,"10 Russell Place, Melbourne, 3000",Bar,-37.81385598389118,144.96744878525442,2002,2024,23,23,1.0,Long-term,True,150.0,150,Bar
+gogo bar,GoGo Bar,"Basement, 125 Flinders Lane, Melbourne, 3000",Bar,-37.81553872471665,144.97036036207516,2017,2024,8,8,1.0,Medium-term,True,300.0,300,Bar
+golden monkey,Golden Monkey,"Basement & Rear, 389 Lonsdale Street, Melbourne, 3000",Bar,-37.81278386278497,144.96103223580576,2024,2024,1,1,1.0,Short-term,True,200.0,200,Bar
+good heavens,Good Heavens,"Level 2, 79 Bourke Street, Melbourne, 3000",Bar,-37.81207864874162,144.97105279643523,2017,2023,7,7,1.0,Short-term,False,400.0,400,Bar
+groove live bar and terrace,Groove Live Bar and Terrace,"Casino, 8 Whiteman Street, Southbank, 3006",,-37.8237160520609,144.9573055755779,2019,2024,6,6,1.0,Short-term,True,600.0,600,Missing
+harley house,Harley House,"71 Collins Street, Melbourne, 3000",Bar,-37.81424168617854,144.97130100975428,2017,2021,5,5,1.0,Short-term,False,210.0,210,Bar
+highlander bar,Highlander Bar,"11A Highlander Lane, Melbourne, 3000",Bar,-37.81969180587922,144.9580106038663,2010,2021,12,12,1.0,Medium-term,False,202.0,202,Bar
+horse bazaar,Horse Bazaar,"Ground, 397 Little Lonsdale Street, Melbourne, 3000",Bar,-37.81181776178239,144.96018541434393,2005,2019,15,15,1.0,Long-term,False,158.0,158,Bar
+insignia on flinders,Insignia On Flinders,"502-504 Flinders Street, Melbourne, 3000",Bar,-37.82013879156501,144.95772242087293,2008,2024,17,17,1.0,Long-term,True,123.5,200,Bar
+la di da,La Di Da,"188-200 King Street, Melbourne, 3000",Nightclub,-37.815558987309416,144.95553316188418,2008,2024,17,17,1.0,Long-term,True,457.1,458,Nightclub
+left bank melbourne,Left Bank Melbourne,"Ground, 1 Southbank Boulevard, Southbank, 3006",Bar,-37.82098853598016,144.9625166793894,2011,2024,14,14,1.0,Medium-term,True,400.0,400,Bar
+loop project space and bar,Loop Project Space & Bar,"Ground, 19-23 Meyers Place, Melbourne, 3000",Bar,-37.81212244439291,144.97221043633814,2011,2023,13,13,1.0,Medium-term,False,152.0,152,Bar
+lustre bar,Lustre Bar,"4A Centre Place, Melbourne, 3000",Bar,-37.81675634145909,144.96562102792308,2022,2023,2,2,1.0,Short-term,False,85.0,85,Bar
+magic mountain saloon,Magic Mountain Saloon,"62 Little Collins Street, Melbourne, 3000",Bar,-37.81286539524204,144.97150999418588,2017,2024,8,8,1.0,Medium-term,True,285.0,285,Bar
+manchuria,Manchuria,"Level 1, 7-9 Waratah Place, Melbourne, 3000",Bar,-37.811626300807845,144.96709845288777,2009,2024,16,16,1.0,Long-term,True,80.0,80,Bar
+marrakech bar,Marrakech Bar,"LwrGround, 25 Bank Place, Melbourne, 3000",Nightclub,-37.81630543173182,144.9602164244812,2008,2024,17,17,1.0,Long-term,True,200.0,200,Nightclub
+max watt s,Max Watt's,"Gnd & Bmt, 125 Swanston Street, Melbourne, 3000",Venue,-37.81474151304183,144.96600928994255,2016,2024,9,9,1.0,Medium-term,True,800.0,800,Other
+melbourne public,Melbourne Public,"15 Dukes Walk, South Wharf, 3006",,-37.82438903938934,144.95063258929684,2023,2024,2,2,1.0,Short-term,True,1000.0,1000,Missing
+melbourne savage club,Melbourne Savage Club,"The Melbourne Savage Club, 12-16 Bank Place, Melbourne, 3000",Nightclub,-37.81658693170178,144.96043647413035,2008,2024,17,17,1.0,Long-term,True,82.9,90,Nightclub
+mesa verde,Mesa Verde,"Unit S13, Level 6, 252 Swanston Street, Melbourne, 3000",Bar,-37.81204087370973,144.96505253454222,2014,2024,11,11,1.0,Medium-term,True,175.0,175,Bar
+ms collins,Ms Collins,"Gnd & Mezzanine, 425 Collins Street, Melbourne, 3000",Nightclub,-37.8173778889626,144.96055381695814,2015,2021,7,7,1.0,Short-term,False,850.0,850,Nightclub
+new guernica,New Guernica,"Level 2, 318-322 Little Collins Street, Melbourne, 3000",Nightclub,-37.81503810840179,144.96410864029963,2009,2021,13,13,1.0,Medium-term,False,380.0,380,Nightclub
+pan pacific melbourne,Pan Pacific Melbourne,"Pan Pacific Melbourne, 2 Convention Centre Place, South Wharf, 3006",Accommodation,-37.82511036230947,144.9509891753036,2021,2024,4,4,1.0,Short-term,True,60.0,60,Other
+paris cat jazz club,Paris Cat Jazz Club,"4-6 Goldie Place, Melbourne, 3000",Venue,-37.81355852666572,144.96075407581748,2005,2024,11,20,0.55,Medium-term,True,134.5,120,Other
+penny blue,Penny Blue,"2 Driver Lane, Melbourne, 3000",Bar,-37.81282106809502,144.96298868379125,2007,2023,17,17,1.0,Long-term,False,80.9,85,Bar
+polepole bar,Polepole Bar,"Ground & Level 1, 267 Little Collins Street, Melbourne, 3000",Bar,-37.81471253447779,144.96556243961416,2016,2019,4,4,1.0,Short-term,False,100.0,100,Bar
+racv city club,RACV City Club,"501 Bourke Street, Melbourne, 3000",Hotel,-37.81557207833605,144.9591017007643,2008,2024,16,17,0.9411764705882353,Long-term,True,332.5,150,Hotel
+randy dragon,Randy Dragon,"Unit 1, Basement, 313-315 Flinders Lane, Melbourne, 3000",Bar,-37.817456737067324,144.96378913395765,2009,2019,11,11,1.0,Medium-term,False,100.0,100,Bar
+riverland bar,Riverland Bar,"Vault, 1-9 Princes Walk, Melbourne, 3000",Bar,-37.818689511539546,144.96869720953168,2022,2024,3,3,1.0,Short-term,True,300.0,300,Bar
+section 8 bar,Section 8 Bar,"27-29 Tattersalls Lane, Melbourne, 3000",Bar,-37.8117627149045,144.9654889438025,2012,2024,13,13,1.0,Medium-term,True,100.0,100,Bar
+soho restaurant and bar,Soho Restaurant and Bar,"Ground, 4 Riverside Quay, Southbank, 3006",,-37.821090034747975,144.96358553751085,2015,2024,10,10,1.0,Medium-term,True,200.0,200,Missing
+spice market,Spice Market,"LwrGround, 121-131 Collins Street, Melbourne, 3000",Nightclub,-37.81548538501546,144.96956538490497,2011,2024,14,14,1.0,Medium-term,True,714.3,800,Nightclub
+spleen central,Spleen Central,"41 Bourke Street, Melbourne, 3000",Bar,-37.81180924479099,144.9719804643413,2002,2024,23,23,1.0,Long-term,True,100.0,100,Bar
+the australian club,The Australian Club,"110 William Street, Melbourne, 3000",Venue,-37.81667147850722,144.95884607575877,2010,2024,12,15,0.8,Medium-term,True,280.0,280,Other
+the barre,The Barre,"100 St Kilda Road, Southbank, 3006",Bar,-37.82150031142338,144.96900573614997,2017,2024,8,8,1.0,Medium-term,True,300.0,300,Bar
+the black rabbit,The Black Rabbit,"Basement, 85 Queen Street, Melbourne, 3000",Nightclub,-37.816506994449085,144.96120225838388,2019,2024,6,6,1.0,Short-term,True,230.0,230,Nightclub
+the butterfly club,The Butterfly Club,"Level 1-3, 256 Collins Street, Melbourne, 3000",,-37.81569096024321,144.96536899928205,2014,2024,11,11,1.0,Medium-term,True,190.0,190,Missing
+the charles dickens tavern,The Charles Dickens Tavern,"Basement, 290 Collins Street, Melbourne, 3000",Hotel,-37.81593815528815,144.96453019096924,2002,2024,23,23,1.0,Long-term,True,440.2,225,Hotel
+the crafty squire,The Crafty Squire,"115-127 Russell Street, Melbourne, 3000",Hotel,-37.81364054478455,144.96829657234807,2020,2024,5,5,1.0,Short-term,True,414.0,414,Hotel
+the croft institute,The Croft Institute,"21-25 Croft Alley, Melbourne, 3000",Nightclub,-37.8120527407846,144.96912389323862,2002,2019,18,18,1.0,Long-term,False,250.0,250,Nightclub
+the curtin,The Curtin,"John Curtin Hotel, 27-31 Lygon Street, Carlton, 3053",Venue,-37.806212169256085,144.9658160624824,2016,2024,9,9,1.0,Medium-term,True,283.0,283,Other
+the drunken poet,The Drunken Poet,"Ground, 65 Peel Street, West Melbourne, 3003",Bar,-37.80669546524965,144.95560816104967,2007,2024,8,18,0.4444444444444444,Medium-term,True,50.0,50,Bar
+the elephant and wheelbarrow,The Elephant and Wheelbarrow,"94-96 Bourke Street, Melbourne, 3000",Hotel,-37.81200303851325,144.97032587079298,2011,2024,14,14,1.0,Medium-term,True,450.0,450,Hotel
+the emerald peacock,The Emerald Peacock,"233 Lonsdale Street, Melbourne, 3000",Bar,-37.81146925497217,144.9655499214504,2009,2024,16,16,1.0,Long-term,True,300.0,300,Bar
+the general assembly,The General Assembly,"29 South Wharf Promenade, South Wharf, 3006",Hotel,-37.82411828690496,144.95189029706034,2015,2024,10,10,1.0,Medium-term,True,613.0,625,Hotel
+the last chance rock and roll bar,The Last Chance Rock & Roll Bar,"238 Victoria Street, Melbourne, 3000",Venue,-37.80601960940114,144.95855233201263,2018,2024,7,7,1.0,Short-term,True,180.0,180,Other
+the leveson,The Leveson,"46 Leveson Street, North Melbourne, 3051",Hotel,-37.80370793018695,144.951185078014,2003,2024,22,22,1.0,Long-term,True,400.0,400,Hotel
+the mill house bar,The Mill House Bar,"Unit 1, Basement, 277 Flinders Lane, Melbourne, 3000",Bar,-37.81703740632109,144.96524327382468,2016,2021,6,6,1.0,Short-term,False,400.0,400,Bar
+the shaw davey slum,The Shaw Davey Slum,"171 Elgin Street, Carlton, 3053",Bar,-37.79743272568668,144.96879689682868,2022,2022,1,1,1.0,Short-term,False,200.0,200,Bar
+the toff in town,The Toff in Town,"Unit S3-S4, Level 2, 252 Swanston Street, Melbourne, 3000",Venue,-37.81204362060309,144.96521148704275,2007,2024,18,18,1.0,Long-term,True,343.5,342,Other
+tramp bar,Tramp Bar,"Basement, 20 King Street, Melbourne, 3000",Nightclub,-37.819775804387085,144.95746975329038,2010,2024,15,15,1.0,Long-term,True,260.0,260,Nightclub
+transit rooftop bar,Transit Rooftop Bar,"Tenancy 29, Level 2, 2 Swanston Street, Melbourne, 3000",Hotel,-37.81828956913258,144.96896893362114,2016,2024,9,9,1.0,Medium-term,True,211.1,300,Hotel
+trapt bar and escape rooms,Trapt Bar and Escape Rooms,"Unit 1, 377 Lonsdale Street, Melbourne, 3000",,-37.81267565867737,144.96140750009823,2016,2024,9,9,1.0,Medium-term,True,331.0,331,Missing
+troika bar,Troika Bar,"Ground, 106 Little Lonsdale Street, Melbourne, 3000",Bar,-37.809251212232525,144.96862686025293,2002,2024,23,23,1.0,Long-term,True,60.0,60,Bar
+union electric,Union Electric,"13 Heffernan Lane, Melbourne, 3000",Bar,-37.811773258347344,144.9666888906996,2016,2019,4,4,1.0,Short-term,False,86.0,100,Bar
+velvet bar,Velvet Bar,"Casino, 8 Whiteman Street, Southbank, 3006",Bar,-37.82371881012607,144.95746455234837,2013,2024,12,12,1.0,Medium-term,True,150.0,200,Bar
+vodka temple,Vodka Temple,"Ground, 160-162 Lygon Street, Carlton, 3053",Nightclub,-37.80345202353251,144.9666383380664,2016,2024,7,9,0.7777777777777778,Short-term,True,197.9,195,Nightclub
+waterside hotel,Waterside Hotel,"508-514 Flinders Street, Melbourne, 3000",,-37.820280653979886,144.95723615975294,2002,2020,19,19,1.0,Long-term,False,782.9,983,Missing
+workshop,Workshop,"Level 1, 413-417 Elizabeth Street, Melbourne, 3000",Bar,-37.80915406493112,144.9606400792035,2008,2024,17,17,1.0,Long-term,True,230.0,230,Bar
+young and jackson,Young & Jackson,"Young And Jacksons Hotel, 1 Swanston Street, Melbourne, 3000",Hotel,-37.81736432768269,144.96721031538397,2002,2011,10,10,1.0,Medium-term,False,466.0,470,Hotel

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Shrinking Stage</title>
+<!--
+  The Shrinking Stage: Mapping the Contraction of Melbourne's Live Music Venue Network
+  FIT5147 Data Visualisation Project (Part 2), Semester 2 2026
+  Nanda Kishor Sajeev
+
+  Open this file in Chrome, Edge or Firefox. No server, install or internet connection is needed:
+  the data (data/stage_data.js), D3 (lib/) and fonts (fonts/) are all loaded from this folder.
+  See README.md.
+-->
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="tip" role="tooltip"></div>
+
+<!-- =====================================================================
+     TOP BAR (hidden on the landing page): setlist navigation, tour, data
+     ===================================================================== -->
+<header class="topbar" id="topbar" hidden>
+  <a class="brand" href="#landing">The Shrinking Stage</a>
+  <nav class="setlist" aria-label="Story tracks">
+    <a class="track-chip" href="#track-1" data-route="track-1"><span class="no">01</span>Where they play</a>
+    <a class="track-chip" href="#track-2" data-route="track-2"><span class="no">02</span>CBD vs elsewhere</a>
+    <a class="track-chip" href="#track-3" data-route="track-3"><span class="no">03</span>Size &amp; style</a>
+    <a class="track-chip" href="#track-4" data-route="track-4"><span class="no">04</span>Spending</a>
+    <a class="track-chip" href="#track-5" data-route="track-5"><span class="no">05</span>Liner notes</a>
+    <a class="track-chip locked" href="#encore" data-route="encore" id="encoreChip" title="Unlocks after Track 05"><span class="no">EN</span>Encore <span class="lock" aria-hidden="true">🔒</span></a>
+  </nav>
+  <button class="icon-btn" type="button" id="tourBtn" aria-label="Soundcheck: how to use this page">?<span class="wide-only"> Soundcheck</span></button>
+  <a class="icon-btn" href="#credits" data-route="credits">Data<span class="wide-only"> &amp; credits</span></a>
+</header>
+<div class="progress" id="progress" hidden><i></i></div>
+
+<main id="main">
+
+<!-- =====================================================================
+     LANDING: gig poster
+     ===================================================================== -->
+<section class="page landing" id="page-landing" data-route="landing" aria-labelledby="landTitle">
+  <div class="layer" data-depth="0.6"><div class="back-word" aria-hidden="true">Stage</div></div>
+  <div class="layer" data-depth="1.6"><svg id="lights" class="lights" aria-label="Map of the 92 traced venues, lighting up in the years each was recorded"></svg></div>
+  <div class="layer" data-depth="0.25">
+    <div class="land-copy">
+      <p class="kicker">An interactive data story in five tracks</p>
+      <h1 class="land-title" id="landTitle">The<br>Shrinking<br>Stage</h1>
+      <p class="land-q">Which Melbourne venues keep the music playing, and what can public records really tell us?</p>
+      <p class="billing"><span><b>92</b> venues traced</span><span><b>23</b> census years</span><span><b>7</b> licence intervals</span></p>
+      <div class="land-actions">
+        <a class="ticket" href="#track-1"><span class="stub">ADMIT ONE</span><span class="main"><b>Start the story</b><small>Five tracks · about 4 minutes</small></span></a>
+        <button class="glass-btn" type="button" data-tour-start>Soundcheck: how this works</button>
+      </div>
+      <p class="land-foot">Each light is a venue, placed where it stands. It switches on in the years the City of Melbourne census records it.</p>
+    </div>
+    <div class="year-readout" aria-live="polite"><span class="yr" id="yr">2002</span><span class="cnt"><b id="cnt">0</b> of 92 venues on the census bill</span><br><button class="icon-btn" id="replay" type="button">↻ Replay 2002–2024</button></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     TRACK 1: where they play (3D venue map)
+     ===================================================================== -->
+<section class="page track" id="page-track-1" data-route="track-1" data-track="1" aria-labelledby="h1t">
+  <div class="track-no" aria-hidden="true">01</div>
+  <div class="vis">
+    <p class="vis-title">Each tower is a venue, standing where it is. Its height is the number of years it appears in the census.</p>
+    <p class="vis-sub">Drag to turn the map · hover a tower for the venue</p>
+    <svg id="map3d" class="chart" role="img" aria-label="3D map of the venues; tower height shows years recorded"></svg>
+    <div class="map-ctrls">
+      <div class="seg" id="viewMode" role="group" aria-label="Map view"><button class="on" data-k="3d">3D</button><button data-k="flat">Flat map</button></div>
+      <button class="icon-btn" id="spotCBD" aria-pressed="false">◎ Spotlight the CBD</button>
+      <button class="icon-btn" id="spin">↻ Turn</button>
+    </div>
+  </div>
+  <div class="text">
+    <p class="kicker">Track 01 / 05</p>
+    <h2 class="headline" id="h1t" tabindex="-1">Most venues I could trace stand in the CBD</h2>
+    <p class="body">I matched <b>92</b> of the City of Melbourne's 227 listed live-music venues to two decades of census records. <b>70</b> of them are in the CBD. The tall towers, the venues with the longest records, cluster there too.</p>
+    <div class="cue"><span>Look for</span><span>The dense block of tall towers in the middle: the CBD grid.</span></div>
+    <div class="cue"><span>Try it</span><span>Press "Spotlight the CBD" to fade every other area. Drag to turn the city, or switch to the flat map for an easier comparison.</span></div>
+    <div class="legend" id="legend1"></div>
+    <details class="read"><summary>How to read this map</summary><p>Each tower is one venue at its real location. Taller means it appears in more census years (up to 23, from 2002 to 2024). Colour shows the same thing as a group: green for 15 or more years, orange for 8–14, blue for 7 or fewer. Switch to the flat map to compare places without the 3D angle.</p></details>
+    <div class="caveats"><span class="caveat">The other 135 venues couldn't be matched to the census. That doesn't mean they closed.</span></div>
+    <div class="navrow"><a class="btn" href="#landing">◂ Back</a><a class="btn primary" href="#track-2">Next track ▸</a></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     TRACK 2: CBD vs elsewhere (piano roll + equaliser)
+     ===================================================================== -->
+<section class="page track" id="page-track-2" data-route="track-2" data-track="2" aria-labelledby="h2t">
+  <div class="track-no" aria-hidden="true">02</div>
+  <div class="vis">
+    <div class="toolrow">
+      <div><p class="vis-title">Each row is a venue. Each block is a year it appears in the census.</p>
+      <p class="vis-sub">Bars on top: how many of the 92 venues were recorded that year</p></div>
+      <div class="seg" id="sortSeg" role="group" aria-label="Sort rows"><button class="on" data-k="first">Sort: first year</button><button data-k="len">Sort: years on record</button></div>
+    </div>
+    <svg id="roll" class="chart" role="img" aria-label="Piano roll of each venue's census years, CBD and elsewhere"></svg>
+    <div class="toolrow"><div class="legend" id="legend2"></div><span class="note">▸ = still recorded in 2024</span></div>
+  </div>
+  <div class="text">
+    <p class="kicker">Track 02 / 05</p>
+    <h2 class="headline" id="h2t" tabindex="-1">CBD venues stay on the bill longer</h2>
+    <p class="body">Of the 92 venues I could trace, 70 are in the CBD, and they appear in the census for longer: a typical CBD venue is recorded for <b>12 years</b>, against <b>8 years</b> elsewhere. A gap that size is unlikely to be chance alone (p = 0.02).</p>
+    <div class="cue"><span>Look for</span><span>Compare the two blocks. Most CBD rows (top) stretch across many years, while most rows for other areas (bottom) are short and only begin after 2015.</span></div>
+    <div class="cue"><span>Try it</span><span>Hover a row to see the venue. Click a colour in the legend to light up that group.</span></div>
+    <details class="read"><summary>How to read this chart</summary><p>Read each row from left to right like a piano roll: a block means the venue was counted that year, and a gap means it wasn't. Long rows are venues with long records. A ▸ at the right edge means the venue was still counted in 2024. The bars at the top add up each column. "Typical" means the middle venue: half have longer records, half shorter (statisticians call it the median).</p></details>
+    <div class="caveats">
+      <span class="caveat">A venue's last year in the census isn't a confirmed closing date</span>
+      <span class="caveat">Many CBD venues were first counted earlier, so they've had more years in which to be recorded</span>
+    </div>
+    <div class="navrow"><a class="btn" href="#track-1">◂ Back</a><a class="btn primary" href="#track-3">Next track ▸</a></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     TRACK 3: size and style (scatter / type rows)
+     ===================================================================== -->
+<section class="page track" id="page-track-3" data-route="track-3" data-track="3" aria-labelledby="h3t">
+  <div class="track-no" aria-hidden="true">03</div>
+  <div class="vis">
+    <div class="toolrow">
+      <div><p class="vis-title" id="t3title">Room size against years on record: one dot per venue</p>
+      <p class="vis-sub" id="t3sub">Patron capacity on a log scale, so small and large rooms both get space</p></div>
+      <div class="seg" id="t3Seg" role="group" aria-label="Chart view"><button class="on" data-k="size">Size (capacity)</button><button data-k="type">Type</button></div>
+    </div>
+    <svg id="t3" class="chart" role="img" aria-label="Venue capacity or type against years recorded"></svg>
+    <div class="legend" id="legend3"></div>
+  </div>
+  <div class="text">
+    <p class="kicker">Track 03 / 05</p>
+    <h2 class="headline" id="h3t" tabindex="-1">Room size and venue style don't call the tune</h2>
+    <p class="body">Do bigger venues stay around longer? To check, I placed every venue by its <b>room size</b> (how many people it's licensed to hold) and by <b>how many years it appears in the census</b>. If size mattered, the dots would climb from left to right. They don't: the trend line is almost flat. Switch to <b>Type</b> and it's the same story: bars, nightclubs and hotels all have a mix of short and long records.</p>
+    <div class="cue"><span>Look for</span><span id="t3look">The dashed trend line: it runs almost flat across the whole range of room sizes.</span></div>
+    <div class="cue"><span>Try it</span><span>Switch between Size and Type. Hover a dot for the venue; click a colour to light up one group.</span></div>
+    <details class="read"><summary>How to read this chart</summary><p id="t3read">Each dot is one venue. Further right means a bigger room (licensed patrons); higher means more years in the census. The log scale spaces 50, 100, 200, 500 and 1,000 evenly so the many small rooms don't bunch up on the left.</p></details>
+    <details class="read"><summary>What the test says</summary><p>Ranking venues by size and by years on record gives no matching order (Spearman ρ = −0.005, p = 0.96). Comparing the short/medium/long mix across venue types finds nothing beyond chance (chi-square p ≈ 0.51; Fisher p ≈ 0.51). Finding no link in 92 venues doesn't prove that size never matters.</p></details>
+    <div class="caveats"><span class="caveat">Capacity is the venue's average licensed patron number across its census years</span><span class="caveat">10 venues have no recorded type</span></div>
+    <div class="navrow"><a class="btn" href="#track-2">◂ Back</a><a class="btn primary" href="#track-4">Next track ▸</a></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     TRACK 4: licences and spending (linked bars + line, or relationship scatter)
+     ===================================================================== -->
+<section class="page track" id="page-track-4" data-route="track-4" data-track="4" aria-labelledby="h4t">
+  <div class="track-no" aria-hidden="true">04</div>
+  <div class="vis">
+    <div class="toolrow">
+      <div><p class="vis-title" id="t4title">Victorian liquor licences in and out, and hospitality spending</p>
+      <p class="vis-sub" id="t4sub">All Victorian liquor licences, Jan 2022 – Apr 2026. Hover an interval to light it up in both charts.</p></div>
+      <div class="seg" id="viewSeg" role="group" aria-label="Chart view"><button class="on" data-k="time">Over time</button><button data-k="rel">See them together</button></div>
+    </div>
+    <svg id="t4" class="chart" role="img" aria-label="Licence openings and closings per interval aligned with hospitality spending"></svg>
+  </div>
+  <div class="text">
+    <p class="kicker">Track 04 / 05</p>
+    <h2 class="headline" id="h4t" tabindex="-1">Venues come and go fastest when people are spending more</h2>
+    <p class="body"><b>For every 10 licences that disappeared, about 8 new ones appeared.</b> Between January 2022 and April 2026 that meant 6,412 licences opened and 7,827 closed, so the total only shrank a little (5.6%). But a lot changed hands, and the busiest periods of change came when people were spending more on going out, not less.</p>
+    <p class="body">That points to a busy market reshuffling, rather than venues closing because people stopped going out.</p>
+    <div class="cue"><span>Look for</span><span>The tallest bars (licences opened and closed) sit above the steepest climbs in spending, in 2022 just after the lockdowns.</span></div>
+    <div class="cue"><span>Try it</span><span>Hover an interval for exact numbers. Switch to "See them together" to plot one against the other.</span></div>
+    <details class="read"><summary>What the test says</summary><p>Ranking the seven periods by spending growth and by how many licences opened and closed gives almost the same order (Spearman ρ = 0.89, exact p = 0.012). That still holds without the unusual early-2022 reopening rebound (ρ = 0.89, p = 0.033). The pattern is stronger for overall turnover than for disappearances alone.</p></details>
+    <div class="caveats">
+      <span class="caveat">A licence disappearing doesn't confirm a venue closed</span>
+      <span class="caveat">Only seven intervals were observed</span>
+      <span class="caveat">Moving together doesn't mean one causes the other</span>
+    </div>
+    <p class="aside">Turnover also differs across regions and licence types overall, but no single region or type stands out once they're compared fairly.</p>
+    <div class="navrow"><a class="btn" href="#track-3">◂ Back</a><a class="btn primary" href="#track-5">Next track ▸</a></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     TRACK 5: liner notes (summary, caveats, Encore unlock)
+     ===================================================================== -->
+<section class="page track liner" id="page-track-5" data-route="track-5" data-track="5" aria-labelledby="h5t">
+  <div class="track-no" aria-hidden="true">05</div>
+  <div class="recap">
+    <p class="kicker">Track 05 / 05 · The set so far</p>
+    <h2 class="headline" id="h5t" tabindex="-1">Liner notes</h2>
+    <ol>
+      <li><span>01</span>Most venues I could trace stand in the CBD: 70 of 92.</li>
+      <li><span>02</span>CBD venues have the longest census records (typically 12 years against 8).</li>
+      <li><span>03</span>Room size and venue type show no clear link with years on record.</li>
+      <li><span>04</span>Venues come and go fastest when people are spending more on going out.</li>
+    </ol>
+    <div class="encore-cta">
+      <a class="ticket" href="#encore"><span class="stub">ENCORE</span><span class="main"><b>Explore the data</b><small>Now unlocked · filter and compare</small></span></a>
+      <a class="btn" href="#track-1">↺ Start the story again</a>
+    </div>
+  </div>
+  <div class="notes">
+    <p class="kicker">Read before you share</p>
+    <ul class="notes5">
+      <li><b>01</b>A licence vanishing from the register doesn't confirm that a venue closed. Licences are also surrendered, transferred or re-issued.</li>
+      <li><b>02</b>A venue's last year in the census isn't its closing date. It may have changed name or category.</li>
+      <li><b>03</b>Only seven licence intervals were observed (January 2022 to April 2026), so the spending pattern rests on seven points.</li>
+      <li><b>04</b>Everything here is an association. Nothing shows that one thing caused another.</li>
+      <li><b>05</b>The 135 listed venues I couldn't match to the census aren't "closed". They just couldn't be traced by name.</li>
+    </ul>
+    <div class="open-q"><b>Still unanswered:</b> <i>why</i> the CBD holds the longest-running venues. Rent was investigated but couldn't be matched to these small areas, so this story can't say.</div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     ENCORE: explore (Sheet 5 zone 2)
+     ===================================================================== -->
+<section class="page encore-page" id="page-encore" data-route="encore" aria-labelledby="hEn">
+  <div class="encore-head">
+    <h2 class="sr-only" id="hEn" tabindex="-1">Encore: explore the data</h2>
+    <p><b>Encore.</b> Same charts as the story, now connected. Pick a venue type, click an area or search for a venue, and watch every chart change.</p>
+    <a class="icon-btn" href="#track-1">◂ Back to the story</a>
+  </div>
+  <div class="encore">
+    <aside class="filters" aria-label="Filters">
+      <div><label for="fFind">Find a venue</label>
+        <input id="fFind" list="venueNames" placeholder="Type a venue name…" autocomplete="off">
+        <datalist id="venueNames"></datalist></div>
+      <div><label for="fType">Venue type</label><select id="fType"></select></div>
+      <div><span class="flabel">Location</span><div class="seg" id="fLoc" role="group" aria-label="Location"><button class="on" data-k="all">All</button><button data-k="cbd">CBD</button><button data-k="else">Elsewhere</button></div></div>
+      <button class="btn" id="fReset" type="button">↺ Reset everything</button>
+      <div><span class="flabel">Years on record (click to highlight)</span><div class="legend vertical" id="legend4"></div></div>
+      <div id="fCount" class="note"></div>
+    </aside>
+    <div>
+      <div class="grid4">
+        <div class="cell"><h3>Where are these venues?</h3><p class="vis-sub">Scroll or use + / − to zoom · click an area to filter · click a dot to pin a venue</p>
+          <div class="map-wrap"><svg id="eMap" class="chart"></svg>
+            <div class="zoom-ctrls"><button class="icon-btn" data-z="in" aria-label="Zoom in">+</button><button class="icon-btn" data-z="out" aria-label="Zoom out">−</button><button class="icon-btn" data-z="cbd">Zoom to CBD</button><button class="icon-btn" data-z="all">Show all</button></div></div></div>
+        <div class="cell"><h3>How long do these venues stay on record?</h3><p class="vis-sub">The typical venue in each place · click a card to filter</p>
+          <div class="medians" title="Typical = the middle venue: half have been recorded for longer, half for less."><button class="median" data-k="cbd"><span class="lbl">CBD · typical venue</span><span class="v" id="mC">–</span><span class="n" id="nC"></span></button><button class="median" data-k="else"><span class="lbl">Elsewhere · typical venue</span><span class="v" id="mE">–</span><span class="n" id="nE"></span></button></div>
+          <svg id="eStrip" class="chart"></svg></div>
+        <div class="cell"><div class="toolrow"><h3>Does room size or venue type matter?</h3>
+            <div class="seg" id="eVenueSeg" role="group" aria-label="Chart view"><button class="on" data-k="size">Size</button><button data-k="type">Type</button></div></div>
+          <p class="vis-sub" id="eVenueSub">Room size (log scale) against years on record · dashed line = overall trend</p>
+          <svg id="eVenue" class="chart"></svg></div>
+        <div class="cell context"><h3>What was happening across Victoria?</h3>
+          <span class="fixed-badge"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Fixed context · filters don't change this</span>
+          <p class="vis-sub">Hospitality spending across Victoria ($m a month, current prices). Statewide data, so it can't be split by venue type or area.</p>
+          <svg id="eEcon" class="chart"></svg></div>
+      </div>
+    </div>
+  </div>
+  <footer class="sources">
+    <span>Sources: <a href="https://data.melbourne.vic.gov.au/explore/dataset/live-music-venues/" target="_blank" rel="noopener">Live Music Venues</a> · <a href="https://data.melbourne.vic.gov.au/explore/dataset/bars-and-pubs-with-patron-capacity/" target="_blank" rel="noopener">CLUE Bars &amp; Pubs</a> · <a href="https://data.melbourne.vic.gov.au/explore/dataset/small-areas-for-census-of-land-use-and-employment-clue/" target="_blank" rel="noopener">CLUE small areas</a> · <a href="https://www.vic.gov.au/victorian-liquor-licences-location" target="_blank" rel="noopener">Victorian Liquor Licences</a> · <a href="https://www.abs.gov.au/statistics/economy/finance/monthly-household-spending-indicator" target="_blank" rel="noopener">ABS Household Spending</a> · <a href="#credits">More about the data</a></span>
+    <span class="caveat">A licence disappearing doesn't confirm a closure</span>
+  </footer>
+</section>
+
+<!-- =====================================================================
+     DATA & CREDITS
+     ===================================================================== -->
+<section class="page credits" id="page-credits" data-route="credits" aria-labelledby="hCr">
+  <div class="credits-inner">
+    <p class="kicker">Data &amp; credits</p>
+    <h2 class="headline" id="hCr" tabindex="-1">Where the data comes from</h2>
+    <div class="src-grid">
+      <article><h3>Live Music Venues</h3><p class="src-meta">City of Melbourne · point-in-time list · 227 venues</p><p>The starting list of places that regularly host live music, with locations and venue types.</p><a href="https://data.melbourne.vic.gov.au/explore/dataset/live-music-venues/" target="_blank" rel="noopener">Open the original data ↗</a></article>
+      <article><h3>Bars, Taverns and Pubs with Patron Capacity (CLUE)</h3><p class="src-meta">City of Melbourne · annual census · 2002–2024</p><p>A yearly count of every bar and pub and how many people each can hold. Matching venue names to it shows how many years each venue appears.</p><a href="https://data.melbourne.vic.gov.au/explore/dataset/bars-and-pubs-with-patron-capacity/" target="_blank" rel="noopener">Open the original data ↗</a></article>
+      <article><h3>CLUE Small Areas</h3><p class="src-meta">City of Melbourne · boundaries of 13 small areas</p><p>The area outlines used for every map (CBD, Southbank, Carlton and others).</p><a href="https://data.melbourne.vic.gov.au/explore/dataset/small-areas-for-census-of-land-use-and-employment-clue/" target="_blank" rel="noopener">Open the original data ↗</a></article>
+      <article><h3>Victorian Liquor Licences by Location</h3><p class="src-meta">Liquor Control Victoria · 8 monthly snapshots · Jan 2022–Apr 2026</p><p>Every active liquor licence in Victoria. Comparing snapshots shows how many licences appeared and disappeared.</p><a href="https://www.vic.gov.au/victorian-liquor-licences-location" target="_blank" rel="noopener">Open the original data ↗</a></article>
+      <article><h3>Monthly Household Spending Indicator</h3><p class="src-meta">Australian Bureau of Statistics · Victoria · hotels, cafés and restaurants</p><p>How much Victorians spent each month on eating and drinking out (current prices).</p><a href="https://www.abs.gov.au/statistics/economy/finance/monthly-household-spending-indicator" target="_blank" rel="noopener">Open the original data ↗</a></article>
+    </div>
+    <h3 class="sub">How the data was prepared</h3>
+    <ul class="prep">
+      <li><b>Matching venues.</b> Venue names were cleaned (case, punctuation, "&amp;") and matched to the census. 92 of the 227 listed venues matched; addresses were used to check doubtful matches.</li>
+      <li><b>Years on record.</b> The number of census years (2002–2024) in which each venue appears. Groups: long run 15+ years, medium 8–14, short 1–7.</li>
+      <li><b>Licence changes.</b> Licence numbers were compared between consecutive snapshots: present now but not before = new; present before but not now = disappeared. Rates are put on a yearly basis because the last interval is 15 months long.</li>
+      <li><b>Spending growth.</b> Change in monthly spending between snapshots, also put on a yearly basis.</li>
+      <li><b>Tests.</b> Wilcoxon rank-sum (CBD vs elsewhere), chi-square and Fisher's exact (venue type), Spearman rank correlation (size; spending vs licence turnover). All are associations, not causes.</li>
+    </ul>
+    <h3 class="sub">Credits</h3>
+    <p class="credit-line">Built with <a href="https://d3js.org" target="_blank" rel="noopener">D3.js</a> v7 (ISC licence). Fonts: Big Shoulders Display, IBM Plex Sans and IBM Plex Mono (SIL Open Font License). Design, data story and analysis: Nanda Kishor Sajeev for FIT5147, Monash University, Semester 2 2026. Generative AI assistance is declared in the accompanying report.</p>
+    <div class="navrow"><a class="btn" href="#landing">◂ Back to the start</a><a class="btn primary" href="#track-1">Start the story ▸</a></div>
+  </div>
+</section>
+
+</main>
+
+<!-- Libraries and data are all local (no internet needed) -->
+<script src="lib/d3.v7.min.js"></script>
+<script src="data/stage_data.js"></script>
+<script src="js/common.js"></script>
+<!-- One file per page; each registers SS.views[route] = {init, enter} -->
+<script src="js/landing.js"></script>
+<script src="js/track1.js"></script>
+<script src="js/track2.js"></script>
+<script src="js/track3.js"></script>
+<script src="js/track4.js"></script>
+<script src="js/encore.js"></script>
+<!-- Navigation last, so every view is registered before the first page is shown -->
+<script src="js/app.js"></script>
+</body>
+</html>
