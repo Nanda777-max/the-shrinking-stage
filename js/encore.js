@@ -146,10 +146,11 @@
       });
 
     /* ---------- Years-on-record strip ---------- */
-    const sSvg = d3.select("#eStrip"), sw = 440, sh = 136;
+    const sSvg = d3.select("#eStrip"), sw = 440, sh = 146;
     sSvg.attr("viewBox", `0 0 ${sw} ${sh}`);
     const sx = d3.scaleLinear([0, 25], [78, sw - 14]);
-    sSvg.append("g").attr("class", "axis").attr("transform", `translate(0,${sh - 24})`).call(d3.axisBottom(sx).tickValues([0, 5, 10, 15, 20, 25]).tickSize(0).tickPadding(6)).select(".domain").remove();
+    // Axis at sh - 34 leaves room for the tick numbers above the axis title at sh - 2
+    sSvg.append("g").attr("class", "axis").attr("transform", `translate(0,${sh - 34})`).call(d3.axisBottom(sx).tickValues([0, 5, 10, 15, 20, 25]).tickSize(0).tickPadding(6)).select(".domain").remove();
     sSvg.append("text").attr("x", (78 + sw) / 2).attr("y", sh - 2).attr("text-anchor", "middle").attr("font-size", 11).text("Years recorded in the census");
     const ROW_Y = {cbd: 38, else: 94};   // centre line of each row
     [["CBD", ROW_Y.cbd], ["Elsewhere", ROW_Y.else]].forEach(([t, y]) => sSvg.append("text").attr("x", 70).attr("y", y + 4).attr("text-anchor", "end").attr("font-size", 12).style("fill", "var(--ink)").text(t));
