@@ -5,9 +5,23 @@
 An interactive narrative visualisation for FIT5147 Data Visualisation Project, Part 2 (Semester 2, 2026).
 Nanda Kishor Sajeev, Monash University. Built with D3.js v7.
 
+### ▶ [Open the live site](https://nanda777-max.github.io/the-shrinking-stage/)
+
+[![The landing page: Melbourne's live music venues as lights on a map](docs/01_landing.png)](https://nanda777-max.github.io/the-shrinking-stage/)
+
+| The 3D venue map | The Encore: linked charts to explore |
+|---|---|
+| ![3D map with one tower per venue](docs/02_track1_3d_map.png) | ![Four linked charts](docs/06_encore.png) |
+
+## From sketch to app
+
+The design was hand-drawn first: a sheet of rough ideas, three alternative layouts, then one final design that became the app. The numbers in the sketch are placeholders.
+
+![The hand-drawn final design above the finished Encore page](docs/00_sketch_to_app.png)
+
 ---
 
-## How to run it
+## How to run it on your own computer
 
 1. **Clone or download** this repository (Code → Download ZIP, then unzip). Keep the folder structure as it is.
 2. Open the repository folder.
@@ -76,6 +90,7 @@ fonts/                  Big Shoulders Display, IBM Plex Sans, IBM Plex Mono (.wo
 data-prep/prepare_data.R    script that builds data/stage_data.js
 data-prep/source/           the input data files used by that script
 wrangling/              Data Exploration Project: wrangling notebook, R analysis, cleaned datasets
+docs/                   images used in this README
 README.md               this file
 ```
 
@@ -126,9 +141,9 @@ Requirements: R 4.5.2, with the packages `dplyr` (1.2.0) and `jsonlite` (2.0.0).
 - Window sizes 1360 × 860, 768 × 1024 (tablet) and 375 × 812 (phone): no horizontal overflow.
 - Not tested: Firefox and Safari (not available on the test machine).
 
-## Changes after marker feedback
+## Improvements since submission
 
-After the project was marked, the Encore page was revised to fix the overplotting the marker pointed out:
+The Encore page was revised to fix overlapping dots:
 
 - **Map:** the venue dots are re-arranged every time a zoom ends. At the overview they may still overlap a little, so the CBD cluster stays inside the CBD. From 2× zoom upwards no two dots overlap, and the further in you zoom, the closer each dot sits to its true location. Hovering and clicking follow the moved dots.
 - **Room-size scatter** (Encore and Track 03): years on record stay exact. Venues that overlap on the same year line slide sideways only, by at most about 4% of room size on the log scale.
